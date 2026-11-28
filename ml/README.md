@@ -124,7 +124,7 @@ Validated by `ml/export/upload_hf.py` (`REQUIRED_FILES`) plus SentencePiece toke
 - `tokenizer_config.json`
 - `sentencepiece.bpe.model`
 - `tokenizer.json`
-- `special_tokens_map.json`
+- `special_tokens_map.json` *(optional, emitted depending on `transformers` version)*
 - `seeding_metrics.json`
 - `scam_metrics.json`
 - `benchmark.json`
@@ -133,28 +133,18 @@ Validated by `ml/export/upload_hf.py` (`REQUIRED_FILES`) plus SentencePiece toke
 
 ```python
 from pathlib import Path
-from huggingface_hub import hf_hub_download
+from huggingface_hub import snapshot_download
 from ml.src.inference import ScamDetectorONNX, SeedingDetectorONNX
 
 HF_REPO_ID = "MKhoi28/shopsafe-copilot-xlmr-onnx"
 MODEL_DIR = Path("models/shopsafe-xlmr-onnx")
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-ARTIFACTS = [
-    "seeding_detector.onnx",
-    "scam_detector.onnx",
-    "tokenizer_config.json",
-    "sentencepiece.bpe.model",
-    "tokenizer.json",
-    "special_tokens_map.json",
-]
-
-for filename in ARTIFACTS:
-    hf_hub_download(
-        repo_id=HF_REPO_ID,
-        filename=filename,
-        local_dir=str(MODEL_DIR),
-    )
+snapshot_download(
+    repo_id=HF_REPO_ID,
+    local_dir=str(MODEL_DIR),
+    allow_patterns=["*.onnx", "*.json", "*.model"],
+)
 
 seeding_detector = SeedingDetectorONNX(
     onnx_path=MODEL_DIR / "seeding_detector.onnx",

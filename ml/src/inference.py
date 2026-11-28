@@ -87,7 +87,7 @@ class SeedingDetectorONNX(_BaseONNXClassifier):
                 "reviews_breakdown": [],
             }
 
-        comments = [str(r.get("comment", "")) for r in bounded]
+        comments = [str(r.get("comment") or "") for r in bounded]
         probs = self._predict_probs(comments)
 
         breakdown: list[dict[str, Any]] = []
@@ -97,11 +97,15 @@ class SeedingDetectorONNX(_BaseONNXClassifier):
             is_seeding = seeding_prob >= threshold
             if is_seeding:
                 seeding_count += 1
+            author = str(rev.get("author") or "anonymous")
+            raw_rating = rev.get("rating")
+            rating = int(raw_rating) if raw_rating is not None else 5
+            comment = str(rev.get("comment") or "")
             pred = ReviewPrediction(
                 index=idx,
-                author=str(rev.get("author", "anonymous")),
-                rating=int(rev.get("rating", 5)),
-                comment=str(rev.get("comment", "")),
+                author=author,
+                rating=rating,
+                comment=comment,
                 is_seeding=is_seeding,
                 confidence=seeding_prob if is_seeding else float(prob_vec[0]),
             )

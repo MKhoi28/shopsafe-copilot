@@ -158,3 +158,45 @@ def test_verify_onnx_rejects_empty_texts(tmp_path: Path):
             onnx_path=tmp_path / "missing.onnx",
             texts=[],
         )
+
+
+def test_seeding_detector_handles_explicit_none_review_fields(tmp_path: Path):
+    tok = TinyWhitespaceTokenizer()
+    torch.manual_seed(0)
+    seed_cfg = BertConfig(
+        vocab_size=128,
+        hidden_size=32,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        intermediate_size=64,
+        num_labels=len(SEEDING_ID2LABEL),
+    )
+    seed_model = BertForSequenceClassification(seed_cfg).eval()
+    seed_ckpt = tmp_path / "seed_none_ckpt"
+    seed_model.save_pretrained(seed_ckpt)
+    tok.save_pretrained(seed_ckpt)
+
+    seed_onnx = export_to_onnx_int8(
+        checkpoint_dir=seed_ckpt,
+        output_onnx_path=tmp_path / "seeding_none.onnx",
+        max_length=32,
+        model_override=seed_model,
+    )
+    seeding_client = SeedingDetectorONNX(
+        onnx_path=seed_onnx,
+        tokenizer_dir=seed_ckpt,
+        max_length=32,
+        tokenizer_override=tok,
+    )
+
+    result = seeding_client.predict_reviews(
+        [{"author": None, "rating": None, "comment": None}]
+    )
+    assert result["total_reviews"] == 1
+    assert result["authentic_count"] + result["seeding_count"] == 1
+    item = result["reviews_breakdown"][0]
+    assert item["author"] == "anonymous"
+    assert item["rating"] == 5
+    assert item["comment"] == ""
+    assert isinstance(item["is_seeding"], bool)
+    assert 0.0 <= item["confidence"] <= 1.0
