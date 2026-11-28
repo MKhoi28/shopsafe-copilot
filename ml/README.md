@@ -107,7 +107,7 @@ Use [`ml/notebooks/train_shopsafe_xlmr.ipynb`](notebooks/train_shopsafe_xlmr.ipy
 6. **Upload Release Bundle to Hugging Face Hub**
    ```bash
    export HF_TOKEN="hf_..."
-   export HF_REPO_ID="MKhoi28/shopsafe-copilot-xlmr-onnx"
+   export HF_REPO_ID="dfuc1302/shopsafe-copilot-xlmr-onnx"
    python -m ml.export.upload_hf --release-dir ml/artifacts/release --repo-id "$HF_REPO_ID"
    ```
 
@@ -137,7 +137,7 @@ from pathlib import Path
 from huggingface_hub import snapshot_download
 from ml.src.inference import ScamDetectorONNX, SeedingDetectorONNX
 
-HF_REPO_ID = "MKhoi28/shopsafe-copilot-xlmr-onnx"
+HF_REPO_ID = "dfuc1302/shopsafe-copilot-xlmr-onnx"
 MODEL_DIR = Path("models/shopsafe-xlmr-onnx")
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
