@@ -22,6 +22,7 @@ build/
 *.safetensors
 ml/artifacts/
 ml/data/processed/
+ml/data/raw/
 
 # System
 .DS_Store

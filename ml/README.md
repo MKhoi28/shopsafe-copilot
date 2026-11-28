@@ -18,7 +18,8 @@ Both models share the locked `xlm-roberta-base` SentencePiece tokenizer (`AutoTo
 ```text
 ml/
 ├── data/
-│   └── generate_dataset.py       # Lawful synthetic Vietnamese dataset generator (group-split, zero PII)
+│   ├── generate_dataset.py       # Lawful synthetic Vietnamese dataset generator (group-split, zero PII)
+│   └── prepare_hybrid_dataset.py # Hybrid builder: real UIT-ViSpamReviews + VN SMS Phishing (CC-BY-4.0) + synthetic
 ├── export/
 │   ├── export_onnx.py            # FP32 ONNX -> INT8 dynamic quantization (QuantType.QInt8)
 │   ├── verify_onnx.py            # PyTorch FP32 vs ONNX INT8 parity (>= 0.98) & 30-item CPU latency check
@@ -34,7 +35,7 @@ ml/
 └── requirements.txt
 ```
 
-> **Note:** Model weights and generated data (`*.pt`, `*.pth`, `*.onnx`, `*.safetensors`, `ml/artifacts/`, `ml/data/processed/`) are excluded from Git via `.gitignore` and distributed exclusively through Hugging Face Hub.
+> **Note:** Model weights and downloaded/generated data (`*.pt`, `*.pth`, `*.onnx`, `*.safetensors`, `ml/artifacts/`, `ml/data/raw/`, `ml/data/processed/`) are excluded from Git via `.gitignore` and distributed exclusively through Hugging Face Hub.
 
 ---
 
@@ -61,13 +62,13 @@ Use [`ml/notebooks/train_shopsafe_xlmr.ipynb`](notebooks/train_shopsafe_xlmr.ipy
    pip install -q -r ml/requirements.txt
    ```
 
-2. **Generate Synthetic Datasets**
+2. **Build Hybrid Real + Targeted Synthetic Datasets**
    ```bash
-   python -m ml.data.generate_dataset \
+   python -m ml.data.prepare_hybrid_dataset \
      --output-dir ml/data/processed \
-     --n-seeding-per-class 1000 \
-     --n-scam-per-class 500
+     --allow-synthetic-fallback
    ```
+   *(Produces `17,256` train / `3,974` pure real UIT-ViSpamReviews test rows for `seeding`, and `3,803` train / `944` test rows across all 4 classes for `scam`.)*
 
 3. **Fine-Tune `seeding` Classifier**
    ```bash
@@ -76,7 +77,7 @@ Use [`ml/notebooks/train_shopsafe_xlmr.ipynb`](notebooks/train_shopsafe_xlmr.ipy
      --train-path ml/data/processed/seeding/train.jsonl \
      --test-path ml/data/processed/seeding/test.jsonl \
      --output-dir ml/artifacts/checkpoints/seeding \
-     --epochs 4 \
+     --epochs 3 \
      --batch-size 16 \
      --fp16
    ```
@@ -173,14 +174,22 @@ scam_result = scam_detector.predict_text(
 
 ## 5. Data Provenance & Legal Disclosure (MoMo Tech Contest Articles 11–12)
 
-In full compliance with **MoMo Tech Contest Rules (Articles 11–12 — Data Lawfulness, Privacy, and Open-Source Licensing)**:
+In full compliance with **MoMo Tech Contest Rules (Articles 11–12 — Data Lawfulness, Privacy, and Open-Source Licensing)**, ShopSafe Copilot uses a **Hybrid Real Open Data + Targeted Synthetic Augmentation** strategy built by [`ml/data/prepare_hybrid_dataset.py`](data/prepare_hybrid_dataset.py):
 
-1. **100% Synthetic Dataset & Zero Real PII:**
-   - All training and evaluation records are deterministically synthesized in code by [`ml/data/generate_dataset.py`](data/generate_dataset.py) using domain-engineered Vietnamese e-commerce review, deposit-scam, off-platform-lure, and brand-impersonation templates with realistic unaccented/lowercase noise injection.
-   - **No live e-commerce scraping, no third-party proprietary datasets, and zero real user Personally Identifiable Information (PII)** are collected or used. Any phone numbers, handles, or URLs in synthetic scam samples are masked placeholders (e.g., `0912xxx889`, `momo-khuyenmai-tet.xyz`).
-   - Train/test evaluation uses `split_by_template_group` (group-aware stratified splitting) to guarantee **zero template leakage** between `train.jsonl` and `test.jsonl`.
+1. **Public Open-License Real Vietnamese Datasets (Zero Raw PII):**
+   - **UIT-ViSpamReviews / ViSpamDetection v2** (Son T. Luu et al., University of Information Technology, VNU-HCM; papers `arXiv:2207.14636` & `arXiv:2405.13292`):
+     - Official HF repo: `sonlam1102/vispamdetection2` (**MIT License**); ungated CSV mirror used for frictionless reproduction: `visolex/ViSpamReviews` (`19,870` real Vietnamese e-commerce reviews).
+     - Scope: Official `train` + `dev` (`15,896` rows) form the core training set for `seeding_detector.onnx`; official `test` (`3,974` real reviews) is preserved untouched as the primary evaluation benchmark.
+   - **Quality-Assured Vietnamese SMS Phishing Dataset (Official Release, Aug 2026)** (Tran Nguyen Thai Tuan & Le Hoang Khang):
+     - Official HF repo: `trannguyenthaituan/vietnamese_sms_dataset` (**CC-BY-4.0 License**).
+     - Privacy & Scope: `2,991` real Vietnamese SMS messages (`2,394 train` + `597 test`) collected with donor consent and **100% PII-anonymized** (`[PHONE]`, `[BANK_ACC]`, `[MONEY]`, `[NUMBER]`, `[DATE]`, `[TIME]`). Clean HAM messages augment `clean`, and filtered financial/account/link phishing messages augment `impersonation` (251 non-financial spam messages are excluded).
 
-2. **Open-Source Base Weights & Dependencies:**
+2. **Targeted Synthetic Augmentation (Gap Filling & Zero PII):**
+   - Because no open-licensed Vietnamese dataset currently covers social-commerce deposit scams (`deposit_scam`) or off-platform bank-transfer lures (`off_platform_lure`), [`ml/data/generate_dataset.py`](data/generate_dataset.py) deterministically synthesizes those classes plus modern SPAM-1 repetitive seeding examples.
+   - All synthetic phone numbers, accounts, and URLs are masked placeholders (`0912xxx889`, `momo-khuyenmai-tet.xyz`) with **zero real user PII**.
+   - Synthetic splits strictly enforce `split_by_template_group` to guarantee **zero template leakage** between `train.jsonl` and `test.jsonl`.
+
+3. **Open-Source Base Weights & Dependencies:**
    - **Base Model:** `FacebookAI/xlm-roberta-base` — licensed under the **MIT License**.
    - **Python Stack (`ml/requirements.txt`):**
      - `transformers`, `huggingface_hub`, `sentencepiece`, `onnx` — **Apache-2.0 License**
