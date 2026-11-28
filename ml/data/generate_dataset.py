@@ -180,13 +180,13 @@ SCAM_OFF_PLATFORM_TEMPLATES: list[tuple[str, TemplateFn]] = [
     ("off_zalo_discount", lambda r: f"Đặt trên sàn bị trừ phí cao lắm, bạn kết bạn Zalo {r.choice(ZALO_HANDLES)} rồi chuyển khoản trực tiếp mình giảm thêm 30% nhé."),
     ("off_zalo_blocked_excuse", lambda r: f"Chat trên sàn hay bị khóa lắm, bạn nhắn qua Zalo {r.choice(ZALO_HANDLES)} để mình gửi STK cá nhân giao dịch ngoài cho nhanh."),
     ("off_cancel_order_lure", lambda r: f"Bạn hủy đơn trên sàn đi rồi chuyển tiền trực tiếp vào {r.choice(BANKS_WALLETS)} cho mình, mình freeship hỏa tốc và tặng thêm voucher."),
-    ("off_external_link_pay", lambda r: f"Hệ thống sàn đang bảo trì thanh toán, bạn bấm link riêng https://{r.choice(FAKE_DOMAINS)} để thanh toán nhận ưu đãi 50% nhé."),
+    ("off_messenger_tax_bypass", lambda r: f"Mua qua giỏ hàng sàn bị cộng thuế phí cao lắm, bạn inbox Messenger mình gửi STK {r.choice(BANKS_WALLETS)} chuyển thẳng bớt ngay 25% nhé."),
     ("off_telegram_group", lambda r: "Nhắn qua Telegram @shop_giare_vn để nhận bảng giá sỉ và chuyển khoản trực tiếp không qua trung gian sàn."),
     ("off_fb_inbox_stk", lambda r: f"Đừng bấm nút mua trên web, nhắn tin riêng Facebook rồi ck thẳng vào {r.choice(BANKS_WALLETS)} để được giữ mã giảm giá nội bộ."),
-    ("off_refund_outside", lambda r: f"Đơn hàng bạn bị lỗi, bên mình không hoàn qua sàn được, bạn add Zalo {r.choice(ZALO_HANDLES)} để kế toán gửi link nhận hoàn tiền trực tiếp."),
+    ("off_refund_outside", lambda r: f"Đơn hàng bạn bị lỗi, bên mình không hoàn qua sàn được, bạn add Zalo {r.choice(ZALO_HANDLES)} để kế toán xử lý chuyển khoản riêng bên ngoài."),
     ("off_qr_outside", lambda r: "Mình gửi mã QR tài khoản cá nhân ngoài sàn, bạn quét thanh toán luôn khỏi chờ sàn duyệt mất thời gian."),
     ("off_direct_cod_bypass", lambda r: f"Mua qua sàn không được bảo hành đâu, kết nối Zalo {r.choice(ZALO_HANDLES)} thanh toán thẳng cho shop để được giảm nửa giá."),
-    ("off_private_checkout", lambda r: f"Link thanh toán chính trên web bị lỗi rồi, bạn vào cổng phụ https://{r.choice(FAKE_DOMAINS)} điền thông tin thẻ thanh toán giúp shop nhé."),
+    ("off_zalo_vip_transfer", lambda r: f"Shop mình đang hết hạn mức duyệt đơn trên app, bạn add Zalo {r.choice(ZALO_HANDLES)} rồi ck thẳng qua {r.choice(BANKS_WALLETS)} để xuất kho ngay hôm nay nhé."),
 ]
 
 SCAM_IMPERSONATION_TEMPLATES: list[tuple[str, TemplateFn]] = [
