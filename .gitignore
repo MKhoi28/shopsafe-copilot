@@ -23,3 +23,7 @@ build/
 # System
 .DS_Store
 Thumbs.db
+
+# Local agent workspaces
+.worktrees/
+.superpowers/
