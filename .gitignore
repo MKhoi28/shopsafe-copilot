@@ -19,6 +19,9 @@ build/
 *.pt
 *.pth
 *.onnx
+*.safetensors
+ml/artifacts/
+ml/data/processed/
 
 # System
 .DS_Store
