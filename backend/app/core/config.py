@@ -1,7 +1,10 @@
 """All settings in one place. Override any value with an env var or .env (see .env.example)."""
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -9,14 +12,13 @@ class Settings(BaseSettings):
 
     # --- app ---
     app_name: str = "ShopSafe Copilot Backend"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     log_level: str = "INFO"
-    mock_mode: bool = False          # Step 2: serve canned responses from the 4 verified scenarios
+    mock_mode: bool = False          # serve canned responses for the 4 verified scenarios
+    load_models: bool = True         # tests set this to false so they don't load 1 GB of ONNX
 
-    # --- request limits ---
+    # --- request limits (design spec section 6) ---
     max_body_bytes: int = 1_000_000
-    max_reviews: int = 100
-    max_text_chars: int = 10_000
 
     # --- CORS (agreed with Person 1 + 3) ---
     cors_allow_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
@@ -27,9 +29,11 @@ class Settings(BaseSettings):
     # --- ML models (Person 1) ---
     hf_repo_id: str = "dfuc1302/shopsafe-copilot-xlmr-onnx"
     model_dir: str = "models/shopsafe-xlmr-onnx"
-    seeding_max_len: int = 128       # TODO confirm with Person 1 (model supports up to 512)
-    scam_max_len: int = 256          # TODO confirm with Person 1
-    ort_threads: int = 2
+    # Reviews are short: 128 kept exact parity on all 4 verified scenarios (checked on your laptop) and trims padding.
+    seeding_max_len: int = 128
+    scam_max_len: int = 512
+    ml_concurrency: int = 2          # concurrent ONNX calls (HF Space has 2 vCPU)
+    seeding_chunk_size: int = 8      # reviews per ONNX call after sorting by length
 
     # --- thresholds (Person 1 defaults; YOU own the final values) ---
     seeding_review_threshold: float = 0.50     # P(seeding) >= this -> review flagged
@@ -51,6 +55,20 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_allow_origins.split(",") if o.strip()]
+
+    @property
+    def model_path(self) -> Path:
+        p = Path(self.model_dir)
+        return p if p.is_absolute() else BACKEND_ROOT / p
+
+    @property
+    def active_llm_provider(self) -> str:
+        chain = [p.strip() for p in self.llm_providers.split(",") if p.strip()]
+        if "groq" in chain and self.groq_api_key and self.groq_model:
+            return "groq"
+        if "local" in chain:
+            return "local"
+        return "template"
 
 
 @lru_cache

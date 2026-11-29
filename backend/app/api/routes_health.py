@@ -9,13 +9,14 @@ router = APIRouter()
 
 @router.get("/health")
 async def health(request: Request):
-    """Used by the keep-alive pinger and the frontend. Must be fast and never call the LLM."""
+    """Shape follows design spec 5.3. Fast; never calls the LLM. `mock_mode` and `version` are additive."""
     s, st = get_settings(), request.app.state
+    loaded = st.ml.models_loaded
     return {
-        "status": "ok",
-        "models_loaded": st.models_loaded,
-        "llm_available": bool(s.groq_api_key),
+        "status": "ok" if (s.mock_mode or all(loaded.values())) else "degraded",
+        "models_loaded": loaded,
+        "llm_provider": s.active_llm_provider,
+        "uptime_seconds": int(time.time() - st.started_at),
         "mock_mode": s.mock_mode,
         "version": s.app_version,
-        "uptime_s": int(time.time() - st.started_at),
     }

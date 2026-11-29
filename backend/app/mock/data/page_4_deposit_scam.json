@@ -1,0 +1,56 @@
+{
+  "overall_status": "HIGH_RISK_SCAM",
+  "trust_score": 6,
+  "llm_fallback": false,
+  "explanation": "Tin rao bán có đủ 3 dấu hiệu lừa cọc: giá rẻ bất thường (thấp hơn 72.9% so với thị trường), tạo áp lực gấp vì nhiều người đang hỏi mua, và yêu cầu chuyển cọc vào tài khoản cá nhân. Đừng chuyển tiền trước khi nhận và kiểm tra máy.",
+  "security_evaluation": {
+    "is_typosquatting": false,
+    "target_brand": null,
+    "suspicious_fields": [],
+    "price_anomaly": {
+      "is_anomalous": true,
+      "discount_percent": 72.9
+    },
+    "soft_shield_active": false,
+    "reasons": [
+      "Giá niêm yết thấp hơn 72.9% so với giá tham chiếu thị trường"
+    ]
+  },
+  "scam_evaluation": {
+    "scam_category": "deposit_scam",
+    "risk_score": 100,
+    "detected_patterns": [
+      "DEPOSIT_REQUIRED",
+      "FOMO_URGENCY",
+      "OFF_PLATFORM_TRANSFER"
+    ]
+  },
+  "review_evaluation": {
+    "total_reviews": 0,
+    "authentic_count": 0,
+    "seeding_count": 0,
+    "seeding_percentage": 0.0,
+    "authentic_summary": "",
+    "pros": [],
+    "cons": [],
+    "reviews_breakdown": []
+  },
+  "suggested_actions": [
+    {
+      "type": "COPY_REFUSAL_SCRIPT",
+      "label": "Soạn tin nhắn từ chối đặt cọc",
+      "payload": "Mình chỉ giao dịch trực tiếp, kiểm tra máy rồi thanh toán đủ, hoặc đặt qua sàn có bảo vệ người mua. Mình không chuyển cọc trước nhé."
+    },
+    {
+      "type": "REPORT_SCAM",
+      "label": "Báo cáo tin rao lừa đảo",
+      "payload": null
+    }
+  ],
+  "reason_codes": [
+    "PRICE_ANOMALY_DEEP_DISCOUNT",
+    "DEPOSIT_REQUIRED",
+    "FOMO_URGENCY",
+    "OFF_PLATFORM_TRANSFER"
+  ]
+}

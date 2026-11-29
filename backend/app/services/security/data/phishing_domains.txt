@@ -1,0 +1,3 @@
+# One domain per line (lowercase, no scheme, no path). Lines starting with # are ignored.
+# Fill it with: python scripts\update_blocklist.py <path-or-url-of-the-list>
+# Source: ChongLuaDao-Phishing-Blocklist (BSD-3-Clause), see NOTICE-blocklist.md

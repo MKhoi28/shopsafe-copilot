@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 import uuid
@@ -9,12 +10,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import routes_analyze, routes_health
 from app.core.config import get_settings
 from app.core.errors import error_response, register_error_handlers
+from app.services.ml.loader import MLEngine
+from app.services.orchestrator import AnalysisService
+from app.services.security.engine import SecurityEngine
+
+log = logging.getLogger("shopsafe")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    s = get_settings()
     app.state.started_at = time.time()
-    app.state.models_loaded = False      # Step 3: load ONNX models + warm-up here
+    app.state.ml = MLEngine()
+    app.state.service = AnalysisService(app.state.ml, SecurityEngine(), s)
+    if s.mock_mode:
+        log.warning("MOCK_MODE is ON: serving canned responses, ONNX models are not loaded")
+    elif s.load_models:
+        await asyncio.to_thread(app.state.ml.load, s)      # ~10-40 s; keeps the event loop free
     yield
 
 
@@ -29,7 +41,11 @@ def create_app() -> FastAPI:
         length = request.headers.get("content-length")
         if length and length.isdigit() and int(length) > s.max_body_bytes:
             return error_response(request, 413, "PAYLOAD_TOO_LARGE", "Request body too large")
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:                      # answer here so the 500 still passes through CORS (browsers need its headers)
+            log.exception("unhandled error")
+            response = error_response(request, 500, "INTERNAL", "Internal server error")
         response.headers["X-Request-ID"] = request.state.request_id
         return response
 

@@ -1,12 +1,25 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
-from app.core.errors import AppError
-from app.schemas.request import AnalyzePageRequest
+from app.core.config import get_settings
+from app.mock.selector import mock_analyze_page, mock_analyze_text
+from app.schemas.request import AnalyzePageRequest, AnalyzeTextRequest
+from app.schemas.response import AnalyzePageResponse, AnalyzeTextResponse
 
 router = APIRouter()
 
 
-@router.post("/api/analyze-page")
-async def analyze_page(payload: AnalyzePageRequest):
-    """Step 1: only validates the request. Orchestrator arrives in Steps 2-6."""
-    raise AppError(501, "NOT_IMPLEMENTED", "analyze-page is not implemented yet")
+@router.post("/api/analyze-page", response_model=AnalyzePageResponse)
+async def analyze_page(payload: AnalyzePageRequest, request: Request):
+    if get_settings().mock_mode:
+        return mock_analyze_page(payload.url)
+    return await request.app.state.service.analyze_page_data(
+        url=payload.url, title=payload.title, page_text=payload.page_text, price=payload.price,
+        market_ref_price=payload.market_ref_price, html_snippet=payload.html_snippet,
+        reviews=[r.model_dump() for r in payload.reviews])
+
+
+@router.post("/api/analyze-text", response_model=AnalyzeTextResponse)
+async def analyze_text(payload: AnalyzeTextRequest, request: Request):
+    if get_settings().mock_mode:
+        return mock_analyze_text(payload.content)
+    return await request.app.state.service.analyze_text_data(content=payload.content, context=payload.context)

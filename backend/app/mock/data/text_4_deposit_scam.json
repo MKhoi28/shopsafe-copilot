@@ -1,0 +1,14 @@
+{
+  "overall_status": "HIGH_RISK_SCAM",
+  "risk_score": 94,
+  "risk_level": "HIGH",
+  "scam_category": "deposit_scam",
+  "llm_fallback": false,
+  "detected_patterns": [
+    "FOMO_URGENCY",
+    "DEPOSIT_REQUIRED",
+    "OFF_PLATFORM_TRANSFER"
+  ],
+  "explanation": "Tin nhắn có đủ 3 dấu hiệu lừa cọc kinh điển: giá rẻ bất thường, tạo áp lực có nhiều người mua và yêu cầu chuyển cọc vào tài khoản cá nhân.",
+  "counter_action_script": "Mình chỉ giao dịch trực tiếp, kiểm tra máy rồi thanh toán đủ, hoặc đặt qua sàn có bảo vệ người mua. Mình không chuyển cọc trước nhé."
+}

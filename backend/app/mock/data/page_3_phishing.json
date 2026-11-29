@@ -1,0 +1,59 @@
+{
+  "overall_status": "CRITICAL_PHISHING",
+  "trust_score": 2,
+  "llm_fallback": false,
+  "explanation": "Tên miền momo-khuyenmai-tet.xyz giả mạo MoMo (tên miền chính thức là momo.vn) và biểu mẫu đang đòi mật khẩu ví cùng mã OTP. Đây là dấu hiệu lừa đảo chiếm đoạt tài khoản. Đừng nhập bất kỳ thông tin nào và hãy thoát khỏi trang.",
+  "security_evaluation": {
+    "is_typosquatting": true,
+    "target_brand": "momo",
+    "suspicious_fields": [
+      "password",
+      "otp"
+    ],
+    "price_anomaly": {
+      "is_anomalous": false,
+      "discount_percent": null
+    },
+    "soft_shield_active": true,
+    "reasons": [
+      "Tên miền momo-khuyenmai-tet.xyz giả mạo thương hiệu MoMo (tên miền chính thức: momo.vn).",
+      "Biểu mẫu thu thập trái phép mật khẩu ví và mã OTP."
+    ]
+  },
+  "scam_evaluation": {
+    "scam_category": "impersonation",
+    "risk_score": 100,
+    "detected_patterns": [
+      "BRAND_IMPERSONATION_TEXT",
+      "FOMO_URGENCY"
+    ]
+  },
+  "review_evaluation": {
+    "total_reviews": 0,
+    "authentic_count": 0,
+    "seeding_count": 0,
+    "seeding_percentage": 0.0,
+    "authentic_summary": "",
+    "pros": [],
+    "cons": [],
+    "reviews_breakdown": []
+  },
+  "suggested_actions": [
+    {
+      "type": "BLOCK_AND_RETURN",
+      "label": "Thoát khỏi trang này",
+      "payload": null
+    },
+    {
+      "type": "REPORT_SCAM",
+      "label": "Báo cáo trang lừa đảo",
+      "payload": null
+    }
+  ],
+  "reason_codes": [
+    "TYPOSQUATTING_DOMAIN",
+    "SENSITIVE_OTP_PIN_FORM",
+    "BRAND_IMPERSONATION_TEXT",
+    "FOMO_URGENCY"
+  ]
+}

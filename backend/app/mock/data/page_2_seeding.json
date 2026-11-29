@@ -1,0 +1,123 @@
+{
+  "overall_status": "SUSPICIOUS_SEEDING",
+  "trust_score": 22,
+  "llm_fallback": false,
+  "explanation": "Phát hiện 7/9 bình luận (77.8%) có mẫu seeding như lấy xu, khen rập khuôn hoặc nội dung vô nghĩa. Giá niêm yết còn thấp hơn 76.6% so với giá tham chiếu thị trường. Hai người mua thật phản ánh serum lỏng, rỉ nắp và thiếu dung tích.",
+  "security_evaluation": {
+    "is_typosquatting": false,
+    "target_brand": null,
+    "suspicious_fields": [],
+    "price_anomaly": {
+      "is_anomalous": true,
+      "discount_percent": 76.6
+    },
+    "soft_shield_active": false,
+    "reasons": [
+      "Giá niêm yết thấp hơn 76.6% so với giá tham chiếu thị trường"
+    ]
+  },
+  "scam_evaluation": {
+    "scam_category": "clean",
+    "risk_score": 0,
+    "detected_patterns": []
+  },
+  "review_evaluation": {
+    "total_reviews": 9,
+    "authentic_count": 2,
+    "seeding_count": 7,
+    "seeding_percentage": 77.8,
+    "authentic_summary": "Hai người mua thật (2★ và 1★) cùng phản ánh serum lỏng như nước, nắp rỉ dầu, mùi cồn nồng, dung tích thực chỉ đầy một nửa và shop không trả lời đổi trả.",
+    "pros": [],
+    "cons": [
+      "Chất serum lỏng như nước, mùi cồn nồng",
+      "Nắp chai vặn lỏng, rỉ dầu ra ngoài hộp",
+      "Dung tích thực chỉ đầy khoảng một nửa",
+      "Tem phụ in mờ, shop không trả lời khi hỏi đổi trả"
+    ],
+    "reviews_breakdown": [
+      {
+        "index": 0,
+        "author": "user_a9182",
+        "rating": 5,
+        "comment": "Giao hàng nhanh đóng gói cẩn thận 10/10 cho shop 5 sao nhận xu ạ!!!",
+        "is_seeding": true,
+        "confidence": 0.9976
+      },
+      {
+        "index": 1,
+        "author": "khach_9921",
+        "rating": 5,
+        "comment": "Sản phẩm chất lượng tuyệt vời rất đáng mua, hình ảnh mang tính chất nhận xu thôi ạ",
+        "is_seeding": true,
+        "confidence": 0.9984
+      },
+      {
+        "index": 2,
+        "author": "linh_bot03",
+        "rating": 5,
+        "comment": "Dhnxncbcncncncncnncncnc nhận xu đánh giá nha shop quá đỉnh luôn",
+        "is_seeding": true,
+        "confidence": 0.9992
+      },
+      {
+        "index": 3,
+        "author": "anh_tuan77",
+        "rating": 5,
+        "comment": "Mình chưa dùng nhưng thấy gói đẹp nên cho 5 sao lấy xu trước, shop phục vụ nhiệt tình",
+        "is_seeding": true,
+        "confidence": 0.9963
+      },
+      {
+        "index": 4,
+        "author": "clone_8812",
+        "rating": 5,
+        "comment": "Quá đỉnh quá đẹp quá rẻ! Hàng xịn giá rẻ mọi người nên mua ngay 10 điểm không có nhưng",
+        "is_seeding": true,
+        "confidence": 0.9988
+      },
+      {
+        "index": 5,
+        "author": "thao_vy_2k",
+        "rating": 5,
+        "comment": "Sp okela hết sảy lun á mn, ship nhanh như chớp, sẽ ủng hộ shop dài dài nhé",
+        "is_seeding": true,
+        "confidence": 0.9991
+      },
+      {
+        "index": 6,
+        "author": "user_zz09",
+        "rating": 5,
+        "comment": "Rất hài lòng về chất lượng sản phẩm, thời gian giao hàng rất nhanh, đóng gói rất đẹp và chắc chắn.",
+        "is_seeding": true,
+        "confidence": 0.9985
+      },
+      {
+        "index": 7,
+        "author": "ngoc_mai_real",
+        "rating": 2,
+        "comment": "Đánh giá thật cho ai định mua: chất serum lỏng như nước, nắp chai vặn lỏng bị rỉ dầu ra ngoài hộp và mùi cồn rất nồng.",
+        "is_seeding": false,
+        "confidence": 0.9985
+      },
+      {
+        "index": 8,
+        "author": "huyen_trang_sg",
+        "rating": 1,
+        "comment": "Dung tích thực bên trong chai chỉ đầy được một nửa, tem phụ in mờ nhòe không check được mã vạch. Nhắn shop hỏi đổi trả thì không trả lời.",
+        "is_seeding": false,
+        "confidence": 0.9981
+      }
+    ]
+  },
+  "suggested_actions": [
+    {
+      "type": "COPY_SELLER_INQUIRY",
+      "label": "Soạn câu hỏi kiểm chứng shop",
+      "payload": "Shop cho mình xin video quay trực tiếp sản phẩm đang bán, ảnh tem phụ nhập khẩu rõ mã vạch và cam kết đổi trả nếu hàng bị rỉ nắp hoặc thiếu dung tích được không?"
+    }
+  ],
+  "reason_codes": [
+    "PRICE_ANOMALY_DEEP_DISCOUNT",
+    "HIGH_SEEDING_RATIO"
+  ]
+}

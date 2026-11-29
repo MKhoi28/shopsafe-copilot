@@ -1,0 +1,92 @@
+{
+  "overall_status": "SAFE",
+  "trust_score": 96,
+  "llm_fallback": false,
+  "explanation": "Trang bán hàng trên Shopee, giá chỉ thấp hơn thị trường khoảng 8.0%. Cả 6 đánh giá đều có dấu hiệu là người mua thật, không có biểu mẫu thu thập OTP và không yêu cầu đặt cọc. Bạn có thể thanh toán qua sàn.",
+  "security_evaluation": {
+    "is_typosquatting": false,
+    "target_brand": null,
+    "suspicious_fields": [],
+    "price_anomaly": {
+      "is_anomalous": false,
+      "discount_percent": 8.0
+    },
+    "soft_shield_active": false,
+    "reasons": []
+  },
+  "scam_evaluation": {
+    "scam_category": "clean",
+    "risk_score": 0,
+    "detected_patterns": []
+  },
+  "review_evaluation": {
+    "total_reviews": 6,
+    "authentic_count": 6,
+    "seeding_count": 0,
+    "seeding_percentage": 0.0,
+    "authentic_summary": "Người mua thật khen chống ồn, pin và kết nối; chê đệm tai hơi nóng và hộp đựng to.",
+    "pros": [
+      "Chống ồn tốt, giảm rõ tiếng động cơ máy bay",
+      "Pin dùng thực tế khoảng 26 tiếng",
+      "Kết nối đa thiết bị mượt, app Headphones Connect chỉnh EQ dễ",
+      "Đóng gói chống sốc cẩn thận, có hóa đơn VAT"
+    ],
+    "cons": [
+      "Đệm tai hơi nóng khi đeo hơn 2 tiếng",
+      "Không gập gọn được, hộp đựng khá to",
+      "Mic gọi ngoài đường hơi lẫn tiếng gió"
+    ],
+    "reviews_breakdown": [
+      {
+        "index": 0,
+        "author": "minh_tuan_96",
+        "rating": 5,
+        "comment": "Đã test chống ồn trên máy bay, giảm tiếng động cơ rõ rệt. Check seri trên web Sony Việt Nam hợp lệ, chỉ có đệm tai đeo hơn 2 tiếng hơi nóng nhẹ.",
+        "is_seeding": false,
+        "confidence": 0.9987
+      },
+      {
+        "index": 1,
+        "author": "thu_ha_hn",
+        "rating": 4,
+        "comment": "Âm bass rất sâu, pin dùng thực tế khoảng 26 tiếng. Hộp giao tới bị móp nhẹ ở góc nhưng tai nghe nguyên seal và đủ phụ kiện.",
+        "is_seeding": false,
+        "confidence": 0.9991
+      },
+      {
+        "index": 2,
+        "author": "quang_huy_dev",
+        "rating": 5,
+        "comment": "Mua đợt sale rẻ hơn siêu thị điện máy 500k. Kết nối đa thiết bị laptop với điện thoại mượt, mic gọi ngoài đường hơi lẫn tiếng gió nhẹ.",
+        "is_seeding": false,
+        "confidence": 0.9982
+      },
+      {
+        "index": 3,
+        "author": "linh_chi_02",
+        "rating": 5,
+        "comment": "Đeo nhẹ đầu hơn đời XM4, đóng 2 lớp chống sốc cẩn thận. Hộp đựng hơi to bỏ balo nhỏ hơi chiếm chỗ nhưng tổng thể rất đáng tiền.",
+        "is_seeding": false,
+        "confidence": 0.9988
+      },
+      {
+        "index": 4,
+        "author": "nam_nguyen",
+        "rating": 4,
+        "comment": "Chất âm chi tiết, app Headphones Connect chỉnh EQ dễ. Nhược điểm là không gập gọn được như XM4 nên mang đi du lịch hơi cồng kềnh.",
+        "is_seeding": false,
+        "confidence": 0.9982
+      },
+      {
+        "index": 5,
+        "author": "hoang_phuc",
+        "rating": 5,
+        "comment": "Nhận hàng sau 2 ngày đặt, shipper gọi trước khi giao. Test kỹ các thao tác cảm ứng trên tai phải đều nhạy, có hóa đơn VAT gửi qua email.",
+        "is_seeding": false,
+        "confidence": 0.998
+      }
+    ]
+  },
+  "suggested_actions": [],
+  "reason_codes": []
+}

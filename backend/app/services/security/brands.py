@@ -20,3 +20,23 @@ OFFICIAL_BRAND_DOMAINS: dict[str, set[str]] = {
     "vietinbank": {"vietinbank.vn"},
     "acb": {"acb.com.vn"},
 }
+
+# Extra words that identify a brand (the dictionary key is always a keyword too).
+EXTRA_KEYWORDS: dict[str, list[str]] = {
+    "vietcombank": ["vcb"],
+}
+
+DISPLAY_NAMES: dict[str, str] = {
+    "momo": "MoMo", "vnpay": "VNPAY", "zalopay": "ZaloPay", "viettelmoney": "Viettel Money",
+    "shopee": "Shopee", "lazada": "Lazada", "tiki": "Tiki", "tiktok": "TikTok", "chotot": "Chợ Tốt",
+    "vietcombank": "Vietcombank", "techcombank": "Techcombank", "mbbank": "MB Bank",
+    "bidv": "BIDV", "vietinbank": "VietinBank", "acb": "ACB",
+}
+
+
+def keywords_for(brand: str) -> list[str]:
+    return [brand, *EXTRA_KEYWORDS.get(brand, [])]
+
+
+def display_name(brand: str) -> str:
+    return DISPLAY_NAMES.get(brand, brand)

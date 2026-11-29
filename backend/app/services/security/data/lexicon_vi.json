@@ -1,0 +1,29 @@
+{
+  "groups": [
+    {"id": "DEPOSIT", "public_code": "DEPOSIT_REQUIRED", "points": 40, "min_hits": 1,
+     "title_vi": "Đòi đặt cọc / chuyển khoản trước",
+     "phrases": ["coc truoc", "dat coc", "chuyen coc", "gui coc", "tien coc", "chuyen khoan truoc", "ck truoc",
+                 "dong truoc", "thanh toan truoc", "coc giu may", "coc de giu"],
+     "regex": ["coc\\s*\\d+\\s*(?:k|nghin|ngan|tr|trieu|d|vnd)\\b"]},
+    {"id": "OFF_PLATFORM", "public_code": "OFF_PLATFORM_TRANSFER", "points": 30, "min_hits": 1,
+     "title_vi": "Dụ giao dịch ngoài sàn",
+     "phrases": ["ib zalo", "lien he zalo", "nhan tin zalo", "inbox zalo", "ket ban zalo", "zalo.me", "telegram",
+                 "t.me/", "tai khoan ca nhan", "stk", "ngoai san", "giao dich ngoai"],
+     "regex": ["zalo\\s*:?\\s*(?:\\+?84|0)\\d{6,}"]},
+    {"id": "FOMO", "public_code": "FOMO_URGENCY", "points": 15, "min_hits": 2,
+     "title_vi": "Tạo áp lực mua gấp",
+     "phrases": ["chi con hom nay", "sap het hang", "chot ngay", "con 1 suat", "het khuyen mai", "ban gap",
+                 "pass gap", "can ban gap", "ket tien", "giu may", "keo minh ban", "ban nguoi khac", "qua han"],
+     "regex": ["dang co \\d+ nguoi", "trong (?:vong )?\\d+ (?:phut|gio)", "con \\d+ (?:suat|cai|chiec|may)\\b"]},
+    {"id": "AVOID_VERIFY", "public_code": null, "points": 25, "min_hits": 1,
+     "title_vi": "Né kiểm tra hàng / đổi trả",
+     "phrases": ["khong cho kiem hang", "khong kiem hang", "khong doi tra", "khong nhan cod", "khong ship cod",
+                 "khong hoan tien", "mien bao hanh", "khong bao hanh"],
+     "regex": []}
+  ],
+  "brand_lures": {
+    "points": 40, "min_hits": 2,
+    "phrases": ["li xi", "nhan qua", "trung thuong", "hoan tien", "khoa tai khoan", "xac thuc", "cap nhat thong tin",
+                "tri an", "qua han", "khuyen mai", "mat khau", "otp", "ma pin", "xac minh", "tai khoan bi"]
+  }
+}
