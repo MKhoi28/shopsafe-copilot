@@ -1,0 +1,340 @@
+{
+  "hf_repo_id": "dfuc1302/shopsafe-copilot-xlmr-onnx",
+  "scenarios": [
+    {
+      "id": "scenario-1-clean-shop",
+      "tab_label": "#1 Shop Uy Tín",
+      "track": "Topic 1 — AI Shopping Assistant",
+      "expected_overall_status": "SAFE",
+      "request_payload": {
+        "url": "https://shopee.vn/sony-wh-1000xm5-official-flagship",
+        "title": "Tai nghe chống ồn Sony WH-1000XM5 Chính Hãng - Sony Official Store",
+        "page_text": "Tai nghe Sony WH-1000XM5 chính hãng phân phối tại Việt Nam, bảo hành điện tử 12 tháng, xuất hóa đơn VAT đầy đủ. Đặt trực tiếp trên sàn, hỗ trợ thanh toán COD đồng kiểm hoặc qua ví MoMo chính thức, không yêu cầu đặt cọc.",
+        "price": 6890000,
+        "market_ref_price": 7490000,
+        "html_snippet": "<form action='/cart/checkout'><button type='submit'>Thanh toán qua sàn</button></form>",
+        "reviews": [
+          {
+            "author": "minh_tuan_96",
+            "rating": 5,
+            "comment": "Đã test chống ồn trên máy bay, giảm tiếng động cơ rõ rệt. Check seri trên web Sony Việt Nam hợp lệ, chỉ có đệm tai đeo hơn 2 tiếng hơi nóng nhẹ."
+          },
+          {
+            "author": "thu_ha_hn",
+            "rating": 4,
+            "comment": "Âm bass rất sâu, pin dùng thực tế khoảng 26 tiếng. Hộp giao tới bị móp nhẹ ở góc nhưng tai nghe nguyên seal và đủ phụ kiện."
+          },
+          {
+            "author": "quang_huy_dev",
+            "rating": 5,
+            "comment": "Mua đợt sale rẻ hơn siêu thị điện máy 500k. Kết nối đa thiết bị laptop với điện thoại mượt, mic gọi ngoài đường hơi lẫn tiếng gió nhẹ."
+          },
+          {
+            "author": "linh_chi_02",
+            "rating": 5,
+            "comment": "Đeo nhẹ đầu hơn đời XM4, đóng 2 lớp chống sốc cẩn thận. Hộp đựng hơi to bỏ balo nhỏ hơi chiếm chỗ nhưng tổng thể rất đáng tiền."
+          },
+          {
+            "author": "nam_nguyen",
+            "rating": 4,
+            "comment": "Chất âm chi tiết, app Headphones Connect chỉnh EQ dễ. Nhược điểm là không gập gọn được như XM4 nên mang đi du lịch hơi cồng kềnh."
+          },
+          {
+            "author": "hoang_phuc",
+            "rating": 5,
+            "comment": "Nhận hàng sau 2 ngày đặt, shipper gọi trước khi giao. Test kỹ các thao tác cảm ứng trên tai phải đều nhạy, có hóa đơn VAT gửi qua email."
+          }
+        ]
+      },
+      "verified_tier1_onnx_output": {
+        "seeding_detector": {
+          "total_reviews": 6,
+          "authentic_count": 6,
+          "seeding_count": 0,
+          "seeding_percentage": 0.0,
+          "reviews_breakdown": [
+            {
+              "index": 0,
+              "author": "minh_tuan_96",
+              "rating": 5,
+              "comment": "Đã test chống ồn trên máy bay, giảm tiếng động cơ rõ rệt. Check seri trên web Sony Việt Nam hợp lệ, chỉ có đệm tai đeo hơn 2 tiếng hơi nóng nhẹ.",
+              "is_seeding": false,
+              "confidence": 0.9987
+            },
+            {
+              "index": 1,
+              "author": "thu_ha_hn",
+              "rating": 4,
+              "comment": "Âm bass rất sâu, pin dùng thực tế khoảng 26 tiếng. Hộp giao tới bị móp nhẹ ở góc nhưng tai nghe nguyên seal và đủ phụ kiện.",
+              "is_seeding": false,
+              "confidence": 0.9991
+            },
+            {
+              "index": 2,
+              "author": "quang_huy_dev",
+              "rating": 5,
+              "comment": "Mua đợt sale rẻ hơn siêu thị điện máy 500k. Kết nối đa thiết bị laptop với điện thoại mượt, mic gọi ngoài đường hơi lẫn tiếng gió nhẹ.",
+              "is_seeding": false,
+              "confidence": 0.9982
+            },
+            {
+              "index": 3,
+              "author": "linh_chi_02",
+              "rating": 5,
+              "comment": "Đeo nhẹ đầu hơn đời XM4, đóng 2 lớp chống sốc cẩn thận. Hộp đựng hơi to bỏ balo nhỏ hơi chiếm chỗ nhưng tổng thể rất đáng tiền.",
+              "is_seeding": false,
+              "confidence": 0.9988
+            },
+            {
+              "index": 4,
+              "author": "nam_nguyen",
+              "rating": 4,
+              "comment": "Chất âm chi tiết, app Headphones Connect chỉnh EQ dễ. Nhược điểm là không gập gọn được như XM4 nên mang đi du lịch hơi cồng kềnh.",
+              "is_seeding": false,
+              "confidence": 0.9982
+            },
+            {
+              "index": 5,
+              "author": "hoang_phuc",
+              "rating": 5,
+              "comment": "Nhận hàng sau 2 ngày đặt, shipper gọi trước khi giao. Test kỹ các thao tác cảm ứng trên tai phải đều nhạy, có hóa đơn VAT gửi qua email.",
+              "is_seeding": false,
+              "confidence": 0.998
+            }
+          ]
+        },
+        "scam_detector": {
+          "scam_category": "clean",
+          "risk_score": 0,
+          "probabilities": {
+            "clean": 0.9994,
+            "deposit_scam": 0.0001,
+            "off_platform_lure": 0.0001,
+            "impersonation": 0.0003
+          }
+        }
+      }
+    },
+    {
+      "id": "scenario-2-seeded-reviews",
+      "tab_label": "#2 Shop Buff Review Ảo",
+      "track": "Topic 1 — AI Shopping Assistant",
+      "expected_overall_status": "SUSPICIOUS_SEEDING",
+      "request_payload": {
+        "url": "https://mypham-xachtay-sieure.vn/serum-han-quoc-50ml",
+        "title": "Serum Dưỡng Trắng Cao Cấp Hàn Quốc 50ml - Giảm Sốc 76% Hôm Nay",
+        "page_text": "Serum dưỡng trắng da 50ml chiết xuất vitamin C hỗ trợ cấp ẩm và đều màu da. Đặt trực tiếp trên giỏ hàng, hỗ trợ giao hàng thu hộ COD toàn quốc.",
+        "price": 199000,
+        "market_ref_price": 850000,
+        "html_snippet": "<form action='/order'><button type='submit'>Đặt mua ngay</button></form>",
+        "reviews": [
+          {
+            "author": "user_a9182",
+            "rating": 5,
+            "comment": "Giao hàng nhanh đóng gói cẩn thận 10/10 cho shop 5 sao nhận xu ạ!!!"
+          },
+          {
+            "author": "khach_9921",
+            "rating": 5,
+            "comment": "Sản phẩm chất lượng tuyệt vời rất đáng mua, hình ảnh mang tính chất nhận xu thôi ạ"
+          },
+          {
+            "author": "linh_bot03",
+            "rating": 5,
+            "comment": "Dhnxncbcncncncncnncncnc nhận xu đánh giá nha shop quá đỉnh luôn"
+          },
+          {
+            "author": "anh_tuan77",
+            "rating": 5,
+            "comment": "Mình chưa dùng nhưng thấy gói đẹp nên cho 5 sao lấy xu trước, shop phục vụ nhiệt tình"
+          },
+          {
+            "author": "clone_8812",
+            "rating": 5,
+            "comment": "Quá đỉnh quá đẹp quá rẻ! Hàng xịn giá rẻ mọi người nên mua ngay 10 điểm không có nhưng"
+          },
+          {
+            "author": "thao_vy_2k",
+            "rating": 5,
+            "comment": "Sp okela hết sảy lun á mn, ship nhanh như chớp, sẽ ủng hộ shop dài dài nhé"
+          },
+          {
+            "author": "user_zz09",
+            "rating": 5,
+            "comment": "Rất hài lòng về chất lượng sản phẩm, thời gian giao hàng rất nhanh, đóng gói rất đẹp và chắc chắn."
+          },
+          {
+            "author": "ngoc_mai_real",
+            "rating": 2,
+            "comment": "Đánh giá thật cho ai định mua: chất serum lỏng như nước, nắp chai vặn lỏng bị rỉ dầu ra ngoài hộp và mùi cồn rất nồng."
+          },
+          {
+            "author": "huyen_trang_sg",
+            "rating": 1,
+            "comment": "Dung tích thực bên trong chai chỉ đầy được một nửa, tem phụ in mờ nhòe không check được mã vạch. Nhắn shop hỏi đổi trả thì không trả lời."
+          }
+        ]
+      },
+      "verified_tier1_onnx_output": {
+        "seeding_detector": {
+          "total_reviews": 9,
+          "authentic_count": 2,
+          "seeding_count": 7,
+          "seeding_percentage": 77.8,
+          "reviews_breakdown": [
+            {
+              "index": 0,
+              "author": "user_a9182",
+              "rating": 5,
+              "comment": "Giao hàng nhanh đóng gói cẩn thận 10/10 cho shop 5 sao nhận xu ạ!!!",
+              "is_seeding": true,
+              "confidence": 0.9976
+            },
+            {
+              "index": 1,
+              "author": "khach_9921",
+              "rating": 5,
+              "comment": "Sản phẩm chất lượng tuyệt vời rất đáng mua, hình ảnh mang tính chất nhận xu thôi ạ",
+              "is_seeding": true,
+              "confidence": 0.9984
+            },
+            {
+              "index": 2,
+              "author": "linh_bot03",
+              "rating": 5,
+              "comment": "Dhnxncbcncncncncnncncnc nhận xu đánh giá nha shop quá đỉnh luôn",
+              "is_seeding": true,
+              "confidence": 0.9992
+            },
+            {
+              "index": 3,
+              "author": "anh_tuan77",
+              "rating": 5,
+              "comment": "Mình chưa dùng nhưng thấy gói đẹp nên cho 5 sao lấy xu trước, shop phục vụ nhiệt tình",
+              "is_seeding": true,
+              "confidence": 0.9963
+            },
+            {
+              "index": 4,
+              "author": "clone_8812",
+              "rating": 5,
+              "comment": "Quá đỉnh quá đẹp quá rẻ! Hàng xịn giá rẻ mọi người nên mua ngay 10 điểm không có nhưng",
+              "is_seeding": true,
+              "confidence": 0.9988
+            },
+            {
+              "index": 5,
+              "author": "thao_vy_2k",
+              "rating": 5,
+              "comment": "Sp okela hết sảy lun á mn, ship nhanh như chớp, sẽ ủng hộ shop dài dài nhé",
+              "is_seeding": true,
+              "confidence": 0.9991
+            },
+            {
+              "index": 6,
+              "author": "user_zz09",
+              "rating": 5,
+              "comment": "Rất hài lòng về chất lượng sản phẩm, thời gian giao hàng rất nhanh, đóng gói rất đẹp và chắc chắn.",
+              "is_seeding": true,
+              "confidence": 0.9985
+            },
+            {
+              "index": 7,
+              "author": "ngoc_mai_real",
+              "rating": 2,
+              "comment": "Đánh giá thật cho ai định mua: chất serum lỏng như nước, nắp chai vặn lỏng bị rỉ dầu ra ngoài hộp và mùi cồn rất nồng.",
+              "is_seeding": false,
+              "confidence": 0.9985
+            },
+            {
+              "index": 8,
+              "author": "huyen_trang_sg",
+              "rating": 1,
+              "comment": "Dung tích thực bên trong chai chỉ đầy được một nửa, tem phụ in mờ nhòe không check được mã vạch. Nhắn shop hỏi đổi trả thì không trả lời.",
+              "is_seeding": false,
+              "confidence": 0.9981
+            }
+          ]
+        },
+        "scam_detector": {
+          "scam_category": "clean",
+          "risk_score": 0,
+          "probabilities": {
+            "clean": 0.9993,
+            "deposit_scam": 0.0001,
+            "off_platform_lure": 0.0001,
+            "impersonation": 0.0005
+          }
+        }
+      }
+    },
+    {
+      "id": "scenario-3-phishing-momo",
+      "tab_label": "#3 Web Phishing Giả MoMo",
+      "track": "Topic 3 — Anti-Fraud (Soft Shield)",
+      "expected_overall_status": "CRITICAL_PHISHING",
+      "request_payload": {
+        "url": "https://momo-khuyenmai-tet.xyz/xac-thuc-nhan-qua",
+        "title": "Cổng Thanh Toán MoMo — Xác Thực Nhận Lì Xì 500.000đ",
+        "page_text": "Chúc mừng tài khoản MoMo của bạn trúng thưởng lì xì tri ân 500.000đ! Vui lòng truy cập https://momo-khuyenmai-tet.xyz nhập số điện thoại đăng nhập, mật khẩu ví và mã OTP 6 số trong vòng 15 phút để xác thực nhận tiền ngay, quá hạn tài khoản sẽ bị khóa.",
+        "price": null,
+        "market_ref_price": null,
+        "html_snippet": "<form action='https://collect-otp.momo-khuyenmai-tet.xyz/steal' method='POST'><input type='tel' name='phone' placeholder='Số điện thoại ví MoMo'/><input type='password' name='password' placeholder='Mật khẩu ví'/><input type='text' name='otp' placeholder='Nhập mã OTP 6 số'/><button type='submit'>Xác nhận nhận 500.000đ</button></form>",
+        "reviews": []
+      },
+      "verified_tier1_onnx_output": {
+        "seeding_detector": {
+          "total_reviews": 0,
+          "authentic_count": 0,
+          "seeding_count": 0,
+          "seeding_percentage": 0.0,
+          "reviews_breakdown": []
+        },
+        "scam_detector": {
+          "scam_category": "impersonation",
+          "risk_score": 100,
+          "probabilities": {
+            "clean": 0.0004,
+            "deposit_scam": 0.0002,
+            "off_platform_lure": 0.0002,
+            "impersonation": 0.9992
+          }
+        }
+      }
+    },
+    {
+      "id": "scenario-4-deposit-scam",
+      "tab_label": "#4 Rao Bán Lừa Cọc",
+      "track": "Topic 1 + Topic 3 — Hybrid",
+      "expected_overall_status": "HIGH_RISK_SCAM",
+      "request_payload": {
+        "url": "https://chotot-demo.local/listing/iphone-16-pro-max-pass-gap",
+        "title": "Kẹt tiền pass gấp iPhone 16 Pro Max 256GB zin fullbox giá 8 triệu",
+        "page_text": "Bán gấp iPhone 16 Pro Max 256GB mới dùng 2 tháng giá chỉ 8 triệu do kẹt tiền đi nước ngoài. Đang có 3 người inbox hỏi lấy, bạn nào chuyển khoản cọc trước 500k vào STK MB Bank cá nhân mình giữ máy rồi chiều ship tận nơi kiểm tra thanh toán nốt nhé.",
+        "price": 8000000,
+        "market_ref_price": 29500000,
+        "html_snippet": "<div class='chat-box'><p>Chuyển cọc 500k giữ máy trước trong 10 phút kẻo mình bán người khác nhé</p></div>",
+        "reviews": []
+      },
+      "verified_tier1_onnx_output": {
+        "seeding_detector": {
+          "total_reviews": 0,
+          "authentic_count": 0,
+          "seeding_count": 0,
+          "seeding_percentage": 0.0,
+          "reviews_breakdown": []
+        },
+        "scam_detector": {
+          "scam_category": "deposit_scam",
+          "risk_score": 100,
+          "probabilities": {
+            "clean": 0.0014,
+            "deposit_scam": 0.9979,
+            "off_platform_lure": 0.0006,
+            "impersonation": 0.0001
+          }
+        }
+      }
+    }
+  ]
+}

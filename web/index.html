@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopSafe Copilot – Live Sandbox</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">🛡️</span> ShopSafe Copilot <small>Live Sandbox</small></div>
+    <div id="health" class="health" role="status">Đang kết nối backend…</div>
+  </header>
+
+  <nav id="tabs" class="tabs" role="tablist" aria-label="Kịch bản"></nav>
+
+  <main class="layout">
+    <section class="frame" aria-label="Trang web mô phỏng">
+      <div class="urlbar"><span class="lock" id="lock" aria-hidden="true">🔒</span><span id="url" class="url"></span></div>
+      <div id="page" class="page"></div>
+      <div id="shield" class="shield" role="alertdialog" aria-modal="true" aria-labelledby="shield-title" hidden></div>
+    </section>
+
+    <aside class="panel" aria-label="ShopSafe Copilot">
+      <h2 class="panel-title">Copilot</h2>
+      <div id="result" aria-live="polite"><p class="muted">Chọn một kịch bản để bắt đầu.</p></div>
+    </aside>
+  </main>
+</body>
+</html>
