@@ -10,7 +10,7 @@
 ## 1. Live Links & Resources
 
 - **Web Live Sandbox (Primary Judging Link):** `<TODO: Paste Vercel URL before submission>`
-- **Backend API (Hugging Face Spaces, 16GB RAM CPU):** `<TODO: Paste HF Space URL before submission>`
+- **Backend API (Azure VM B2s — Docker Compose + Caddy HTTPS, 4GB RAM):** `<TODO: Paste Azure DuckDNS HTTPS URL before submission>`
 - **Published ONNX Models (Public Hugging Face Hub):** [`dfuc1302/shopsafe-copilot-xlmr-onnx`](https://huggingface.co/dfuc1302/shopsafe-copilot-xlmr-onnx)
 - **System Design Specification:** [`docs/superpowers/specs/2026-11-28-shopsafe-copilot-design.md`](docs/superpowers/specs/2026-11-28-shopsafe-copilot-design.md)
 - **Dataset Deep Research Report:** [`docs/02-research/2026-11-28-vietnamese-datasets-research.md`](docs/02-research/2026-11-28-vietnamese-datasets-research.md)
@@ -24,7 +24,7 @@
    - **`scam_detector.onnx`** (`510.52 MB`, Selective Embedding-Only `QUInt8`): 4-class Vietnamese scam & phishing detector (`clean`, `deposit_scam`, `off_platform_lure`, `impersonation`) — **98.31% Accuracy · 0.9869 Macro-F1 · 99.14% overall scam recall**, **100.0% PyTorch parity**, **28.9 ms/text** on CPU.
 2. **Tier 2 — Deterministic Security Engine + Open-Source LLM Agent:**
    - Heuristic domain typosquatting detector, DOM OTP/password form inspector, and price anomaly detector (`>60%` below market reference).
-   - Open-weights LLM (`Llama-3.3` / `Qwen2.5` via Groq/HF Inference) synthesizes plain-Vietnamese explanations, unbiased pros/cons from authentic reviews only, and 1-click reply scripts — with automatic deterministic fallback (`llm_fallback: true`) guaranteeing **zero HTTP 500 errors**.
+   - Open-weights LLM (**`openai/gpt-oss-120b`**, Apache-2.0 via Groq Free Tier) synthesizes plain-Vietnamese explanations, unbiased pros/cons from authentic reviews only, and 1-click reply scripts — with automatic deterministic fallback (`llm_fallback: true`) guaranteeing **zero HTTP 500 errors**.
 
 ---
 
@@ -88,7 +88,7 @@ For Chrome Extension: open `chrome://extensions`, enable **Developer mode**, cli
    - **Source & License:** `elliotwutingfeng/ChongLuaDao-Phishing-Blocklist` (**BSD-3-Clause License**).
 
 ### B. Pre-Existing Open-Source Models & Libraries
-- **Base Weights:** `FacebookAI/xlm-roberta-base` (**MIT License**); hosted open-weights LLM inference (`Llama-3.3` / `Qwen2.5`).
+- **Base Weights:** `FacebookAI/xlm-roberta-base` (**MIT License**); hosted open-weights LLM inference (`openai/gpt-oss-120b`, **Apache-2.0 License**, via Groq).
 - **ML & Backend Libraries:** `transformers`, `huggingface_hub`, `sentencepiece`, `onnx` (**Apache-2.0**); `onnxruntime`, `pytest`, `fastapi`, `pydantic` (**MIT**); `torch`, `numpy`, `scikit-learn`, `matplotlib` (**BSD-3-Clause**).
 - **Frontend Libraries:** Next.js, React, Tailwind CSS (**MIT**).
 
