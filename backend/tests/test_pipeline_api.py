@@ -1,5 +1,6 @@
 """HTTP-level check of the real (non-mock) pipeline. Models are replaced by replayed verified outputs."""
 import pytest
+from types import SimpleNamespace
 
 from app.core.config import get_settings
 from app.schemas.response import AnalyzePageResponse, AnalyzeTextResponse
@@ -53,3 +54,19 @@ def test_service_failure_is_a_clean_500_with_error_body(api):
     assert r.status_code == 500 and r.json()["error"]["code"] == "INTERNAL"
     assert r.json()["error"]["request_id"]
     assert r.headers.get("access-control-allow-origin") == origin      # the browser must be able to read the 500
+
+
+def test_llm_rate_limit_still_returns_200_with_template_text(api):
+    from app.services.llm.cache import TTLCache
+    from app.services.llm.chain import LLMChain
+    from app.services.llm.explainer import Explainer
+    from tests.fakes import CHAIN_CFG, FakeClient, rate_limit
+
+    ex = Explainer(LLMChain([FakeClient([rate_limit(30)])], CHAIN_CFG), TTLCache())
+    api.app.state.service = AnalysisService(ReplayML(), SecurityEngine(), get_settings(), ex)
+    r = api.post("/api/analyze-page", json=payload("scenario-2-seeded-reviews"))
+    assert r.status_code == 200
+    body = r.json()
+    AnalyzePageResponse.model_validate(body)
+    assert body["llm_fallback"] is True and "bình luận" in body["explanation"]
+    assert api.get("/health").json()["llm_provider"] in {"groq", "template"}

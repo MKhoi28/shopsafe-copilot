@@ -6,7 +6,8 @@ import asyncio
 import logging
 
 from app.services.fusion import CATEGORY_TO_CODE, ScamView, fuse_page, fuse_text, ordered_codes, reconcile_scam
-from app.services.llm.fallback import build_page_explanation, build_text_explanation, authentic_pros_cons
+from app.services.llm.explainer import build_page_evidence, build_text_evidence
+from app.services.llm.fallback import build_page_explanation, build_text_explanation
 
 log = logging.getLogger("shopsafe.pipeline")
 
@@ -28,8 +29,8 @@ def _as_dict(pred):
 
 
 class AnalysisService:
-    def __init__(self, ml, security, cfg) -> None:
-        self.ml, self.security, self.cfg = ml, security, cfg
+    def __init__(self, ml, security, cfg, explainer=None) -> None:
+        self.ml, self.security, self.cfg, self.explainer = ml, security, cfg, explainer
 
     async def _safe(self, name: str, coro):
         try:
@@ -37,6 +38,13 @@ class AnalysisService:
         except Exception as exc:                     # model not loaded / ONNX error: degrade, never 500
             log.warning("%s unavailable, using rules only: %s", name, exc)
             return None
+
+    async def _refine(self, coro, base):
+        try:
+            return await coro
+        except Exception as exc:                     # the LLM must never break a request
+            log.warning("explainer failed, using template: %s", exc)
+            return base, False
 
     # ------------------------------------------------------------------ /api/analyze-page
     async def analyze_page_data(self, *, url: str, title: str = "", page_text: str = "", price=None,
@@ -57,6 +65,11 @@ class AnalysisService:
         verdict = fuse_page(sec, scam, ml_reviews, cfg)
         patterns = ordered_codes(sec.scam_patterns, [CATEGORY_TO_CODE[scam.category]] if scam.category in CATEGORY_TO_CODE else [])
         exp = build_page_explanation(verdict, sec, ml_reviews, patterns)
+        llm_used = False
+        if self.explainer is not None:
+            evidence = build_page_evidence(verdict=verdict, sec=sec, reviews=ml_reviews, patterns=patterns,
+                                           price=price, market_ref_price=market_ref_price, base=exp)
+            exp, llm_used = await self._refine(self.explainer.refine_page(evidence, exp), exp)
 
         if ml_reviews:
             review_eval = {**ml_reviews, "authentic_summary": exp.authentic_summary, "pros": exp.pros, "cons": exp.cons}
@@ -69,7 +82,7 @@ class AnalysisService:
         return {
             "overall_status": verdict.status,
             "trust_score": verdict.trust_score,
-            "llm_fallback": True,                      # Step 7 sets this to False when the LLM answered
+            "llm_fallback": not llm_used,              # true = template wording (LLM off, slow, rate-limited or invalid)
             "explanation": exp.explanation,
             "security_evaluation": {
                 "is_typosquatting": sec.is_typosquatting,
@@ -95,12 +108,17 @@ class AnalysisService:
         status, level = fuse_text(scam, cfg)
         patterns = ordered_codes(tr.patterns, [CATEGORY_TO_CODE[scam.category]] if scam.category in CATEGORY_TO_CODE else [])
         exp = build_text_explanation(status, scam, patterns)
+        llm_used = False
+        if self.explainer is not None:
+            evidence = build_text_evidence(status=status, risk_level=level, scam=scam, patterns=patterns,
+                                           content=content, base=exp)
+            exp, llm_used = await self._refine(self.explainer.refine_text(evidence, exp), exp)
         return {
             "overall_status": status,
             "risk_score": scam.risk_score,
             "risk_level": level,
             "scam_category": scam.category,
-            "llm_fallback": True,
+            "llm_fallback": not llm_used,
             "detected_patterns": patterns,
             "explanation": exp.explanation,
             "counter_action_script": exp.counter_action_script,

@@ -43,12 +43,20 @@ class Settings(BaseSettings):
     price_anomaly_discount: float = 0.60       # discount > 60% -> PRICE_ANOMALY_DEEP_DISCOUNT
 
     # --- LLM (Step 7) ---
-    llm_providers: str = "groq,template"       # dev: "local,template"
-    llm_total_budget_s: float = 8.0
-    llm_provider_timeout_s: float = 5.0
+    llm_providers: str = "groq,template"       # dev with Ollama: "local,template". Tests use "template"
+    llm_total_budget_s: float = 8.0            # hard cap for the whole chain per request
+    llm_provider_timeout_s: float = 5.0        # per provider (design spec section 6)
+    llm_max_tokens: int = 1200                 # gpt-oss counts reasoning tokens too, keep headroom
+    llm_reasoning_effort: str = "low"          # gpt-oss only: this task needs no deep reasoning
+    llm_cache_ttl_s: int = 3600
+    llm_cache_size: int = 256
+    llm_breaker_failures: int = 3              # consecutive failures that open a provider's breaker
+    llm_breaker_cooldown_s: float = 60.0
+    prewarm_cache: bool = True                 # run the 4 demo scenarios at startup so judges hit the cache
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_api_key: str = ""
-    groq_model: str = ""                       # set from the Groq console (model IDs change)
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_fallback_model: str = ""              # optional 2nd Groq model (own rate limits), e.g. openai/gpt-oss-20b
     local_base_url: str = "http://localhost:11434/v1"
     local_model: str = "qwen2.5:7b"
 

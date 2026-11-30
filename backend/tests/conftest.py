@@ -7,6 +7,8 @@ from app.main import create_app
 
 def _client(monkeypatch, mock: bool) -> TestClient:
     monkeypatch.setenv("LOAD_MODELS", "false")           # unit tests never load the 1 GB models
+    monkeypatch.setenv("LLM_PROVIDERS", "template")      # ...and never call a real LLM (no quota, no flakiness)
+    monkeypatch.setenv("PREWARM_CACHE", "false")
     monkeypatch.setenv("MOCK_MODE", "true" if mock else "false")
     get_settings.cache_clear()
     return TestClient(create_app())

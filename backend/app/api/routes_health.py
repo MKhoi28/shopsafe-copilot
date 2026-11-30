@@ -15,7 +15,7 @@ async def health(request: Request):
     return {
         "status": "ok" if (s.mock_mode or all(loaded.values())) else "degraded",
         "models_loaded": loaded,
-        "llm_provider": s.active_llm_provider,
+        "llm_provider": st.explainer.active_provider() if getattr(st, "explainer", None) else "template",
         "uptime_seconds": int(time.time() - st.started_at),
         "mock_mode": s.mock_mode,
         "version": s.app_version,

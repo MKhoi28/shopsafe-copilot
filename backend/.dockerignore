@@ -1,0 +1,10 @@
+.venv/
+.git/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+*.zip
+requirements-frozen.txt
+# models are downloaded during the image build (scripts/download_models.py), do not copy local copies
+models/shopsafe-xlmr-onnx/

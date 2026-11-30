@@ -1,0 +1,5 @@
+# Caddy gets and renews the HTTPS certificate automatically (ports 80 and 443 must be open). CORS is done by FastAPI.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy backend:7860
+}

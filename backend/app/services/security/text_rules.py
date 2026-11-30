@@ -18,11 +18,11 @@ def load_lexicon(path: Path = LEXICON_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _negated(t: str, start: int) -> bool:
-    """True if one of the 3 words before `start`, inside the same clause, is a negator."""
+def _negated(t: str, start: int, window: int = 3) -> bool:
+    """True if one of the `window` words before `start`, inside the same clause, is a negator."""
     breaks = [m.end() for m in _CLAUSE_BREAK.finditer(t, 0, start)]
     segment = t[(breaks[-1] if breaks else 0):start]
-    words = re.findall(r"[a-z0-9]+", segment)[-3:]
+    words = re.findall(r"[a-z0-9]+", segment)[-window:]
     return any(w in _NEGATORS for w in words)
 
 

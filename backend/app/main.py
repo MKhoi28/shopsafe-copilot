@@ -10,7 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import routes_analyze, routes_health
 from app.core.config import get_settings
 from app.core.errors import error_response, register_error_handlers
+from app.services.llm.factory import build_explainer
 from app.services.ml.loader import MLEngine
+from app.services.prewarm import prewarm
 from app.services.orchestrator import AnalysisService
 from app.services.security.engine import SecurityEngine
 
@@ -22,12 +24,20 @@ async def lifespan(app: FastAPI):
     s = get_settings()
     app.state.started_at = time.time()
     app.state.ml = MLEngine()
-    app.state.service = AnalysisService(app.state.ml, SecurityEngine(), s)
+    app.state.explainer = None if s.mock_mode else build_explainer(s)      # None = template-only wording
+    app.state.service = AnalysisService(app.state.ml, SecurityEngine(), s, app.state.explainer)
+    prewarm_task = None
     if s.mock_mode:
         log.warning("MOCK_MODE is ON: serving canned responses, ONNX models are not loaded")
     elif s.load_models:
-        await asyncio.to_thread(app.state.ml.load, s)      # ~10-40 s; keeps the event loop free
+        await asyncio.to_thread(app.state.ml.load, s)      # ~5-40 s; keeps the event loop free
+        if s.prewarm_cache and app.state.explainer is not None:
+            prewarm_task = asyncio.create_task(prewarm(app.state.service))   # fills the cache for the 4 demo scenarios
     yield
+    if prewarm_task is not None:
+        prewarm_task.cancel()
+    if app.state.explainer is not None:
+        await app.state.explainer.aclose()
 
 
 def create_app() -> FastAPI:
