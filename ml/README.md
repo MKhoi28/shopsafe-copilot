@@ -115,7 +115,7 @@ Use [`ml/notebooks/train_shopsafe_xlmr.ipynb`](notebooks/train_shopsafe_xlmr.ipy
 
 ## 4. Backend Handoff Contract (Member 2 — `backend/`)
 
-`ml/src/inference.py` is **100% PyTorch-free** (`onnxruntime` + `numpy` + `transformers` tokenizer only) so `backend/` can run inside a CPU-only container (e.g., Hugging Face Spaces CPU Basic, 16 GB RAM).
+`ml/src/inference.py` is **100% PyTorch-free** (`onnxruntime` + `numpy` + `transformers` tokenizer only) so `backend/` can run inside a lightweight CPU-only container (e.g., Azure VM B2s, 4 GB RAM, `--workers 1`).
 
 ### Required Release Files on Hugging Face Hub
 
