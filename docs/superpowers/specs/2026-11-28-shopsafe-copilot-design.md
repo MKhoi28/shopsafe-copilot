@@ -37,7 +37,7 @@ To guarantee zero-friction online judging (judges test immediately via one publi
                   │                                                          │
                   │  ┌──────────────────────────┐  ┌──────────────────────┐  │
                   │  │ Tier 1: XLM-RoBERTa ONNX │  │ Tier 2: Security     │  │
-                  │  │ (INT8 CPU Inference)     │  │ Engine + Open LLM    │  │
+                  │  │ (INT8+FP32 mixed, CPU)   │  │ Engine + Open LLM    │  │
                   │  └──────────────────────────┘  └──────────────────────┘  │
                   └────────────────────────────┬─────────────────────────────┘
                                                │ REST API (JSON + CORS)
@@ -63,12 +63,12 @@ To guarantee zero-friction online judging (judges test immediately via one publi
 
 ## 3. Two-Tier AI Architecture & Model Distribution (Cost: $0 / 24/7)
 
-### Tier 1: Fine-Tuned Open-Source Specialist Models (`xlm-roberta-base` → ONNX INT8)
+### Tier 1: Fine-Tuned Open-Source Specialist Models (`xlm-roberta-base` → ONNX, mixed INT8/FP32)
 - **Locked Base Model:** **`xlm-roberta-base`** (SentencePiece subword tokenizer via Hugging Face `AutoTokenizer`, `max_length=512`).
   - *Why `xlm-roberta-base`:* Requires **zero external Vietnamese word-segmentation libraries** (eliminating ML↔Backend preprocessing mismatch), natively supports 512-token context for longer listings/chats, and handles unaccented Vietnamese, teencode, and mixed EN-VI tokens (e.g., `"ck coc 500k"`, `"link otp momo"`, `"ship cod"`) reliably.
 - **Training & Export Setup:**
-  - Fine-tuned on Google Colab / Kaggle T4 GPU using PyTorch + Hugging Face `transformers`, then exported and dynamically quantized to **ONNX INT8** (~280MB per model) using `optimum[onnxruntime]`.
-  - Two focused models loaded on CPU inside the backend container (Azure VM, 4GB RAM; combined footprint ~650MB RAM):
+  - Fine-tuned on Google Colab / Kaggle T4 GPU using PyTorch + Hugging Face `transformers`, then exported and dynamically quantized to **mixed-precision ONNX** (~535MB per model: the embedding matrix, ~70% of the parameters, is INT8; the transformer layers and classifier head stay FP32 for accuracy) using `optimum[onnxruntime]`.
+  - Two focused models loaded on CPU inside the backend container (Azure VM, 4GB RAM; ~1.1GB of model files in total):
     1. **`seeding_detector.onnx`** — Binary classifier (`authentic` vs `seeding`) run in batch across page reviews, outputting `is_seeding` (bool) and `confidence` (0.0–1.0) per review.
     2. **`scam_detector.onnx`** — Multi-class classifier (`clean`, `deposit_scam`, `off_platform_lure`, `impersonation`) run on listing/chat text, outputting `scam_category` and `risk_score` (0–100).
 - **Model Artifact Distribution (`.gitignore` Compliance):**
