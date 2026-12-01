@@ -105,21 +105,40 @@ function stratifiedSampleReviews(reviews, max = 50, opts = {}) {
   return interleaveStrata(pickedRest, pickedLow, pickedMid).slice(0, limit);
 }
 
+// ---------- Seller-reply stripping (Shopee/Lazada/Tiki/generic, VN & EN) ----------
+// Unambiguous headers cut anywhere (line or inline); shorter labels ("Shop phản hồi:") only cut when standalone or followed by ":"/"-".
+const SELLER_REPLY_STRICT = /(?:phản hồi (?:của|từ) (?:người bán|shop|cửa hàng|gian hàng|nhà bán hàng|nhà cung cấp|thương hiệu|quản trị viên|tiki|lazada|shopee)|seller(?:'s|’s)?\s*(?:response|reply)|response from (?:the )?(?:seller|shop|store|merchant)|trả lời (?:của|từ) (?:người bán|shop|cửa hàng|nhà bán hàng|quản trị viên))/i;
+const SELLER_REPLY_LINE = new RegExp(
+  `^(?:${SELLER_REPLY_STRICT.source}|(?:shop|cửa hàng|người bán|nhà bán hàng|quản trị viên|qtv|store|merchant)\\s*(?:phản hồi|trả lời|response|reply)\\s*(?:[:\\-–—]|$))`,
+  "i"
+);
+const SELLER_REPLY_INLINE = new RegExp(`(?:^|[\\s.\\n])(?:${SELLER_REPLY_STRICT.source})\\s*(?:[:\\-–—]|\\s|$)`, "i");
+
+function stripSellerReply(text) {
+  const s = String(text || "");
+  const m = s.match(SELLER_REPLY_INLINE);
+  return (m ? s.slice(0, m.index) : s).replace(/\s+/g, " ").trim();
+}
+
 // ---------- Shopee: stratified review reader (verified on shopee.vn product pages, 01/12/2026) ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const REVIEW_DATE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/;
-const REVIEW_NOISE = /^(\d+|\d+:\d{2}|báo cáo|hữu ích\??)$/i; // like counts, video lengths, menu text
+const REVIEW_NOISE = /^(\d+|\d+:\d{2}|báo cáo|hữu ích\??|report|helpful\??)$/i; // like counts, video lengths, menu text
 
-// One review card's visible lines -> { author, comment }. The seller's reply after "Phản hồi của người bán" is dropped.
+// One review card's visible lines -> { author, comment }. The seller's reply (VN/EN) is dropped.
 function parseShopeeCard(lines) {
   const d = lines.findIndex((l) => REVIEW_DATE.test(l));
   if (d < 0) return null;
   const out = [];
   for (const l of lines.slice(d + 1)) {
-    if (/^phản hồi của người bán$/i.test(l)) break;
-    if (!REVIEW_NOISE.test(l)) out.push(l);
+    if (SELLER_REPLY_LINE.test(l)) break;
+    if (REVIEW_NOISE.test(l)) continue;
+    const cleaned = stripSellerReply(l);
+    if (cleaned) out.push(cleaned);
+    if (cleaned !== l.replace(/\s+/g, " ").trim()) break; // inline seller response started on this line
   }
-  return out.length ? { author: lines[0], comment: out.join(". ") } : null;
+  const comment = out.join(". ").trim();
+  return comment ? { author: lines[0], comment } : null;
 }
 
 function readShopeePage() {
@@ -179,13 +198,13 @@ async function collectShopeeReviews(max = 50, maxPages = 12) {
 
   // Pull low-star (1★ & 2★) and mid-star (3★) first with small page caps so rare complaints are never missed,
   // then finish on "Có Bình luận" (or default list) to fill the remaining slots up to `max`.
-  const star1 = await collectShopeeFilterBucket(/^1\s*sao\b/i, Math.ceil(lowQuota / 2), 3, seen);
-  const star2 = await collectShopeeFilterBucket(/^2\s*sao\b/i, Math.max(0, lowQuota - star1.length), 3, seen);
-  const star3 = await collectShopeeFilterBucket(/^3\s*sao\b/i, midQuota, 2, seen);
+  const star1 = await collectShopeeFilterBucket(/^1\s*(sao|stars?)\b/i, Math.ceil(lowQuota / 2), 3, seen);
+  const star2 = await collectShopeeFilterBucket(/^2\s*(sao|stars?)\b/i, Math.max(0, lowQuota - star1.length), 3, seen);
+  const star3 = await collectShopeeFilterBucket(/^3\s*(sao|stars?)\b/i, midQuota, 2, seen);
   const remaining = Math.max(0, max - (star1.length + star2.length + star3.length));
-  let main = await collectShopeeFilterBucket(/bình luận/i, remaining, maxPages, seen);
+  let main = await collectShopeeFilterBucket(/bình luận|with comments/i, remaining, maxPages, seen);
   if (!main.length && remaining > 0) {
-    main = await collectShopeeFilterBucket(/^tất cả\b/i, remaining, maxPages, seen);
+    main = await collectShopeeFilterBucket(/^(tất cả|all)\b/i, remaining, maxPages, seen);
   }
   const combined = [...main, ...star1, ...star2, ...star3];
   if (!combined.length) {
@@ -210,7 +229,7 @@ async function collectShopeeReviews(max = 50, maxPages = 12) {
 // 1) schema.org Review data (JSON-LD or microdata), exact when present.
 // 2) Otherwise: the best group of >=3 same-structure sibling blocks that carry review hints (date, stars, rating).
 const GR_DATE = /\b\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}\b|\b\d+\s*(giây|phút|giờ|ngày|tuần|tháng|năm)\s*trước\b|\b\d+\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s*ago\b/i;
-const GR_REPLY = /^(phản hồi (của|từ) (người bán|shop|nhà bán hàng|quản trị viên)|shop phản hồi|seller('s)? (response|reply)|trả lời của)/i;
+const GR_REPLY = SELLER_REPLY_LINE;
 const GR_NOISE = /^(\d+|\(\d+\)|\d+:\d{2}|helpful\s*\(\d+\)|hữu ích(\s*\(\d+\))?\??|báo cáo|report|trả lời|reply|thích|like|xem thêm|see more|đã mua hàng|verified purchase|đã mua tại .{1,40}|đã dùng khoảng .{1,30}|đánh giá này đã được .*)$/i;
 // Common Vietnamese/English review-card markers (Thế Giới Di Động, Điện Máy Xanh, many shops) when there is no date or star markup.
 const GR_HINT = /đã mua (tại|hàng)|đã dùng khoảng|hữu ích|helpful|verified purchase/i;
@@ -229,7 +248,7 @@ function grJsonLdReviews() {
       out.push({
         author: String((a && (a.name || a)) || "anonymous").slice(0, 80),
         rating: Number(o.reviewRating?.ratingValue) || null,
-        comment: String(o.reviewBody || o.description).replace(/\s+/g, " ").trim(),
+        comment: stripSellerReply(o.reviewBody || o.description),
       });
     }
     Object.values(o).forEach(visit);
@@ -243,7 +262,7 @@ function grJsonLdReviews() {
     out.push({
       author: (n.querySelector('[itemprop="author"]')?.textContent || "anonymous").trim().slice(0, 80),
       rating: Number(n.querySelector('[itemprop="ratingValue"]')?.getAttribute("content") || n.querySelector('[itemprop="ratingValue"]')?.textContent) || null,
-      comment: body.textContent.replace(/\s+/g, " ").trim(),
+      comment: stripSellerReply(body.textContent),
     });
   }
   return out.filter((r) => r.comment.length >= 3);
@@ -272,7 +291,9 @@ function grParseLines(lines) {
     if (GR_REPLY.test(l)) break;
     if (GR_NOISE.test(l) || GR_VARIANT.test(l) || (GR_DATE.test(l) && l.length <= 60)) continue;
     if (l.length === 1) continue; // avatar initials
-    text.push(l);
+    const cleaned = stripSellerReply(l);
+    if (cleaned) text.push(cleaned);
+    if (cleaned !== l.replace(/\s+/g, " ").trim()) break;
   }
   const comment = text.join(". ").trim();
   return comment.length >= 5 ? { author: author || "anonymous", comment } : null;
@@ -374,7 +395,14 @@ async function collectLazadaReviews(max = 50, maxPages = 12) {
   const reviews = [];
   for (let p = 0; p < maxPages && reviews.length < max; p++) {
     for (const it of mod()?.querySelectorAll(".item") || []) {
-      const comment = (it.querySelector(".item-content-main-content-reviews")?.innerText || "").replace(/\s+/g, " ").trim();
+      const box = it.querySelector(".item-content-main-content-reviews");
+      let rawComment = "";
+      if (box) {
+        const clone = box.cloneNode(true);
+        clone.querySelectorAll('[class*="seller" i], [class*="reply" i], [class*="response" i]').forEach((n) => n.remove());
+        rawComment = clone.textContent || "";
+      }
+      const comment = stripSellerReply(rawComment);
       const author = (it.querySelector(".reviewer")?.innerText || "").trim() || "anonymous";
       const key = author + "|" + comment;
       if (comment && !seen.has(key)) { seen.add(key); reviews.push({ author, rating: null, comment }); }
@@ -472,4 +500,4 @@ if (typeof chrome !== "undefined" && chrome.runtime?.id) {
   setTimeout(autoCheck, 2000); // forms rendered late by JavaScript
   document.addEventListener("focusin", (e) => { if (e.target instanceof HTMLInputElement) autoCheck(); }, true);
 }
-if (typeof module !== "undefined") module.exports = { isSensitive, norm, parseShopeeCard, REVIEW_READERS, grParseLines, GR_PRICE, stratifiedSampleReviews, STRATA_DEFAULTS };
+if (typeof module !== "undefined") module.exports = { isSensitive, norm, parseShopeeCard, REVIEW_READERS, grParseLines, GR_PRICE, stratifiedSampleReviews, STRATA_DEFAULTS, stripSellerReply };

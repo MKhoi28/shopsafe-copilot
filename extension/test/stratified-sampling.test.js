@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { stratifiedSampleReviews, STRATA_DEFAULTS, parseShopeeCard, grParseLines } = require("../content.js");
+const { stratifiedSampleReviews, STRATA_DEFAULTS, parseShopeeCard, grParseLines, stripSellerReply } = require("../content.js");
 
 function makeReviews(counts) {
   const out = [];
@@ -95,4 +95,37 @@ test("existing pure parsers remain intact", () => {
 
   const generic = grParseLines(["Minh", "2 ngày trước", "Sản phẩm tốt nhưng giao hơi chậm", "Hữu ích"]);
   assert.deepEqual(generic, { author: "Minh", comment: "Sản phẩm tốt nhưng giao hơi chậm" });
+});
+
+test("seller responses (VN, EN, colon, inline) are stripped without hurting buyer reviews about shop response", () => {
+  // Shopee English UI
+  const en = parseShopeeCard(["buyer_en", "2026-12-01 09:15 | Variation: Black", "Good quality", "Seller's Response", "Thank you for your support!"]);
+  assert.deepEqual(en, { author: "buyer_en", comment: "Good quality" });
+
+  // Shopee VN with colon and inline reply
+  const vnColon = parseShopeeCard(["buyer_vn", "2026-12-01 09:15", "Hàng bị móp hộp", "Phản hồi của Người Bán: Shop xin lỗi bạn nhiều ạ"]);
+  assert.deepEqual(vnColon, { author: "buyer_vn", comment: "Hàng bị móp hộp" });
+
+  // Star-only review that ONLY had a seller response -> must be dropped (null)
+  const replyOnly = parseShopeeCard(["buyer_empty", "2026-12-01 09:15", "Seller's Response:", "Cảm ơn bạn đã ủng hộ shop"]);
+  assert.equal(replyOnly, null);
+
+  // Inline Lazada / generic seller response
+  assert.equal(
+    stripSellerReply("Giao hàng hơi chậm nhưng sản phẩm ổn. Phản hồi từ Nhà bán hàng: Cảm ơn bạn đã góp ý!"),
+    "Giao hàng hơi chậm nhưng sản phẩm ổn."
+  );
+  assert.equal(
+    stripSellerReply("Decent item. Seller's Response: Thanks for shopping with us!"),
+    "Decent item."
+  );
+
+  // Real buyer review mentioning shop response speed must NOT be stripped
+  const buyerMentionsShop = parseShopeeCard(["buyer_real", "2026-12-01 10:00", "Shop phản hồi rất nhanh, hàng đẹp lắm"]);
+  assert.deepEqual(buyerMentionsShop, { author: "buyer_real", comment: "Shop phản hồi rất nhanh, hàng đẹp lắm" });
+
+  assert.equal(
+    stripSellerReply("Mình nhắn tin nhưng người bán trả lời rất chậm và thô lỗ"),
+    "Mình nhắn tin nhưng người bán trả lời rất chậm và thô lỗ"
+  );
 });
