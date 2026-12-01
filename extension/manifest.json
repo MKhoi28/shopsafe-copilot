@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "ShopSafe Copilot",
+  "version": "0.1.0",
+  "description": "AI co-pilot chống lừa đảo khi mua sắm online: phát hiện review ảo, trang giả mạo và lừa cọc.",
+  "action": { "default_title": "ShopSafe Copilot" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["sidePanel"],
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ]
+}

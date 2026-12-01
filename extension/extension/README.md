@@ -1,0 +1,28 @@
+# ShopSafe Copilot – Chrome Extension (MV3, minimal demo)
+
+- **Side panel:** click the toolbar icon, then "Phân tích trang này" to analyze the current tab.
+- **Every review (up to 50) on the big marketplaces**, then all of them go to the seeding model; the side panel lists each
+  review with its "Seeding" / "Thật" verdict:
+  - **Shopee:** scrolls to the reviews, switches to "Có Bình luận", clicks through the review pages (about 10–15 s).
+  - **Tiki:** reads Tiki's own review data for the product, 20 per request (about 1–2 s).
+  - **Lazada:** scrolls to the reviews and clicks through the review pages (about 4–5 s). Star ratings are not readable on Lazada.
+  - **Every other site (general reader):** first schema.org `Review` data (JSON-LD / microdata) if the shop has it;
+    otherwise the repeated block on the page that looks like a review list (3+ same-structure blocks with a date,
+    stars, or markers like "Đã mua tại" / "Hữu ích"; groups with prices are skipped as product grids). It reads what
+    is loaded on the page (it does not click "next"). Tested on Thế Giới Di Động and Lazada.
+- **Auto Soft Shield:** on any page with a password / OTP / PIN / card field, the extension checks the page by itself
+  (on load, and when you click into such a field) and covers it with a red overlay if the backend says it is phishing.
+
+## Install (load unpacked)
+1. Set the backend URL in `config.js` (default `http://localhost:8000`).
+2. Chrome -> `chrome://extensions` -> turn on **Developer mode** -> **Load unpacked** -> pick this `extension` folder.
+3. Pin the extension, click its icon: the side panel opens.
+After changing any file, click **Reload** on the extension card and refresh the tab you test on.
+
+## Test the Soft Shield locally
+```
+cd extension/test
+python -m http.server 5500
+```
+Open http://localhost:5500/phishing-test.html: the red shield should appear within a few seconds.
+The test page is clearly labeled, has no logo and never submits data. Do not publish it.
