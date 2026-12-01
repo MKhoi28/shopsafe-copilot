@@ -89,19 +89,18 @@ function stratifiedSampleReviews(reviews, max = 50, opts = {}) {
   const pickedLow = low.slice(0, lowQuota);
   const pickedMid = mid.slice(0, midQuota);
   const pickedRest = rest.slice(0, newestQuota);
-  const pickedKeys = new Set([...pickedLow, ...pickedMid, ...pickedRest].map(reviewKey));
-  let remaining = limit - pickedKeys.size;
-  if (remaining > 0) {
-    for (const r of unique) {
-      if (remaining <= 0) break;
-      const k = reviewKey(r);
-      if (pickedKeys.has(k)) continue;
-      pickedKeys.add(k);
-      if (r.rating === 1 || r.rating === 2) pickedLow.push(r);
-      else if (r.rating === 3) pickedMid.push(r);
-      else pickedRest.push(r);
-      remaining--;
-    }
+  let remaining = limit - (pickedLow.length + pickedMid.length + pickedRest.length);
+  // Fill any shortfall (e.g. fewer than 5 three-star or 15 low-star reviews) with newest/default reviews first;
+  // only spill over into extra 3★ or 1-2★ reviews if newest/default runs out.
+  for (const [src, dst, start] of [
+    [rest, pickedRest, newestQuota],
+    [mid, pickedMid, midQuota],
+    [low, pickedLow, lowQuota],
+  ]) {
+    if (remaining <= 0) break;
+    const extra = src.slice(start, start + remaining);
+    dst.push(...extra);
+    remaining -= extra.length;
   }
   return interleaveStrata(pickedRest, pickedLow, pickedMid).slice(0, limit);
 }
@@ -355,9 +354,9 @@ async function collectTikiReviews(max = 50, maxPages = 10) {
   const midQuota = Math.round(STRATA_DEFAULTS.midStarQuota * scale);
   const halfLow = Math.ceil(lowQuota / 2);
 
-  // Fetch newest/top reviews plus targeted 1★, 2★, 3★ buckets in parallel; any failed star filter degrades silently.
+  // Fetch newest reviews plus targeted 1★, 2★, 3★ buckets in parallel; any failed star filter degrades silently.
   const [main, star1, star2, star3] = await Promise.all([
-    fetchTikiBucket(id, "sort=score|desc,id|desc", max, Math.min(maxPages, 4)).catch(() => []),
+    fetchTikiBucket(id, "sort=id|desc", max, Math.min(maxPages, 6)).catch(() => []),
     fetchTikiBucket(id, "sort=id|desc&stars=1", halfLow, 2).catch(() => []),
     fetchTikiBucket(id, "sort=id|desc&stars=2", halfLow, 2).catch(() => []),
     fetchTikiBucket(id, "sort=id|desc&stars=3", midQuota, 2).catch(() => []),

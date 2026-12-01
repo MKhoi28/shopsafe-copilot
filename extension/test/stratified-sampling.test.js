@@ -39,6 +39,27 @@ test("stratifiedSampleReviews hits exact 30/15/5 quota on large 6000-review styl
   assert.ok(first15.some((r) => r.rating === 3), "first 15 should include 3 star reviews");
 });
 
+test("stratifiedSampleReviews backfills missing 3-star slots with newest reviews first even when extra 1-2 star exist", () => {
+  // Put 1-2★ first in input to verify backfill explicitly prefers newest/default over surplus 1-2★.
+  const pool = makeReviews([[1, 25], [3, 2], [5, 45]]);
+  const sample = stratifiedSampleReviews(pool, 50);
+
+  assert.equal(sample.length, 50);
+  assert.equal(sample.filter((r) => r.rating === 1).length, 15);
+  assert.equal(sample.filter((r) => r.rating === 3).length, 2);
+  assert.equal(sample.filter((r) => r.rating === 5).length, 33); // 30 base + 3 missing from 3★
+});
+
+test("stratifiedSampleReviews spills backfill to 3-star and 1-2 star only when newest reviews run out", () => {
+  const pool = makeReviews([[5, 10], [3, 10], [1, 40]]);
+  const sample = stratifiedSampleReviews(pool, 50);
+
+  assert.equal(sample.length, 50);
+  assert.equal(sample.filter((r) => r.rating === 5).length, 10);
+  assert.equal(sample.filter((r) => r.rating === 3).length, 10);
+  assert.equal(sample.filter((r) => r.rating === 1).length, 30);
+});
+
 test("stratifiedSampleReviews backfills unused low/mid quota up to 50", () => {
   const pool = makeReviews([[5, 70], [1, 3], [3, 2]]);
   const sample = stratifiedSampleReviews(pool, 50);
