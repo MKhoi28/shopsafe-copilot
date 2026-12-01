@@ -1,14 +1,13 @@
 # ShopSafe Copilot – Chrome Extension (MV3, minimal demo)
 
 - **Side panel:** click the toolbar icon, then "Phân tích trang này" to analyze the current tab.
-- **Every review (up to 50) on the big marketplaces**, then all of them go to the seeding model; the side panel lists each
-  review with its "Seeding" / "Thật" verdict:
-  - **Shopee:** scrolls to the reviews, switches to "Có Bình luận", clicks through the review pages (about 10–15 s).
-  - **Tiki:** reads Tiki's own review data for the product, 20 per request (about 1–2 s).
+- **Stratified review sampling (up to 50 reviews: ~30 newest/default + 15 low-star 1–2★ + 5 mid-star 3★)** with automatic backfill & interleaved ordering so both genuine praise and rare 1–2★ complaints reach the seeding model and LLM summary; the side panel displays the exact star breakdown of the analyzed sample:
+  - **Shopee:** scrolls to the reviews, samples `1 Sao`, `2 Sao`, `3 Sao` filters first, then fills the remaining quota from "Có Bình luận" (about 10–15 s).
+  - **Tiki:** fetches newest/top reviews plus targeted `1★`, `2★`, `3★` buckets in parallel from Tiki's same-origin review API (about 1–2 s).
   - **Lazada:** scrolls to the reviews and clicks through the review pages (about 4–5 s). Star ratings are not readable on Lazada.
   - **Every other site (general reader):** first schema.org `Review` data (JSON-LD / microdata) if the shop has it;
     otherwise the repeated block on the page that looks like a review list (3+ same-structure blocks with a date,
-    stars, or markers like "Đã mua tại" / "Hữu ích"; groups with prices are skipped as product grids). It reads what
+    stars, or markers like "Đã mua tại" / "Hữu ích"; groups with prices are skipped as product grids), then applies the same 30/15/5 stratified sampler when star ratings are present. It reads what
     is loaded on the page (it does not click "next"). Tested on Thế Giới Di Động and Lazada.
 - **Auto Soft Shield:** on any page with a password / OTP / PIN / card field, the extension checks the page by itself
   (on load, and when you click into such a field) and covers it with a red overlay if the backend says it is phishing.

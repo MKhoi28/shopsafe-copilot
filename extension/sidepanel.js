@@ -36,16 +36,35 @@ function copyButton(text) {
   } }, "Sao chép");
 }
 
+function formatSampleNote(reviews) {
+  if (!reviews?.length) return null;
+  let low = 0, mid = 0, high = 0, unrated = 0;
+  for (const r of reviews) {
+    if (r.rating === 1 || r.rating === 2) low++;
+    else if (r.rating === 3) mid++;
+    else if (r.rating === 4 || r.rating === 5) high++;
+    else unrated++;
+  }
+  if (low + mid + high === 0) {
+    return `Mẫu ${reviews.length} đánh giá gần nhất (trang không hiển thị số sao trong HTML).`;
+  }
+  const parts = [`${high} đánh giá 4–5★`, `${mid} đánh giá 3★`, `${low} đánh giá 1–2★`];
+  if (unrated) parts.push(`${unrated} không rõ sao`);
+  return `Mẫu phân tầng (${reviews.length} đánh giá): ${parts.join(" · ")}.`;
+}
+
 function render(r, ms) {
   const s = STATUS[r.overall_status] || { label: r.overall_status, cls: "warn" };
   const rev = r.review_evaluation;
+  const sampleNote = formatSampleNote(rev.reviews_breakdown);
   fill($("result"),
     el("div", { class: `status ${s.cls}` }, el("div", { class: "label" }, s.label), `Điểm tin cậy: ${r.trust_score}/100`),
     el("p", {}, r.explanation),
     r.reason_codes?.length ? el("div", { class: "chips" }, r.reason_codes.map((c) => el("span", { class: "chip" }, REASONS[c] || c))) : null,
     list("Bằng chứng", r.security_evaluation.reasons),
     rev.total_reviews ? el("div", { class: "block" }, el("h3", {}, "Đánh giá"),
-      `${rev.seeding_count}/${rev.total_reviews} có dấu hiệu seeding (${rev.seeding_percentage}%).`) : null,
+      el("div", {}, `${rev.seeding_count}/${rev.total_reviews} có dấu hiệu seeding (${rev.seeding_percentage}%).`),
+      sampleNote ? el("p", { class: "muted sample-note" }, sampleNote) : null) : null,
     rev.reviews_breakdown?.length ? el("details", { class: "block" },
       el("summary", {}, `Xem từng đánh giá (${rev.reviews_breakdown.length})`),
       el("ul", { class: "revs" }, rev.reviews_breakdown.map((b) => el("li", { class: b.is_seeding ? "seeded" : "" },
@@ -63,7 +82,7 @@ function render(r, ms) {
 
 async function analyzeActiveTab() {
   $("result").replaceChildren(el("p", {}, el("span", { class: "spinner", "aria-hidden": "true" }),
-    "Đang đọc trang và đánh giá (Shopee, Tiki, Lazada: tối đa 50 đánh giá, có thể mất 5–15 giây)…"));
+    "Đang lấy mẫu phân tầng tối đa 50 đánh giá (mới nhất + 1–3★, có thể mất 5–15 giây)…"));
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     let payload;

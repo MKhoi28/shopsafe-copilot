@@ -8,6 +8,7 @@ button { font: inherit; cursor: pointer; }
 .btn { border: 0; border-radius: 8px; padding: 9px 14px; background: var(--brand); color: #fff; font-weight: 600; width: 100%; margin-bottom: 12px; }
 .btn.ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); width: auto; margin: 6px 0 0; }
 .muted { color: var(--muted); } .error { color: var(--critical); }
+.sample-note { font-size: 12px; margin: 4px 0 0; }
 .status { border-radius: 10px; padding: 10px 12px; color: #fff; margin-bottom: 10px; }
 .status .label { font-weight: 700; font-size: 16px; }
 .status.safe { background: var(--safe); } .status.warn { background: var(--warn); }
