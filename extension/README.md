@@ -14,7 +14,7 @@
   (on load, and when you click into such a field) and covers it with a red overlay if the backend says it is phishing.
 
 ## Install (load unpacked)
-1. Set the backend URL in `config.js` (default `http://localhost:8000`).
+1. Backend URL in `config.js` defaults to `https://shopsafe-api.duckdns.org` (override for local dev if needed).
 2. Chrome -> `chrome://extensions` -> turn on **Developer mode** -> **Load unpacked** -> pick this `extension` folder.
 3. Pin the extension, click its icon: the side panel opens.
 After changing any file, click **Reload** on the extension card and refresh the tab you test on.

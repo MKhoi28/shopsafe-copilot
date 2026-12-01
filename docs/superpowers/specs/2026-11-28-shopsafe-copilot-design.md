@@ -33,7 +33,7 @@ To guarantee zero-friction online judging (judges test immediately via one publi
 ```
                   ┌──────────────────────────────────────────────────────────┐
                   │                  FastAPI AI Core Backend                 │
-                  │  (Azure VM B2s — Docker Compose + Caddy HTTPS, 4GB RAM)  │
+                  │  (Google Cloud e2-standard-2 — Docker + Caddy HTTPS, 8GB)  │
                   │                                                          │
                   │  ┌──────────────────────────┐  ┌──────────────────────┐  │
                   │  │ Tier 1: XLM-RoBERTa ONNX │  │ Tier 2: Security     │  │
@@ -68,7 +68,7 @@ To guarantee zero-friction online judging (judges test immediately via one publi
   - *Why `xlm-roberta-base`:* Requires **zero external Vietnamese word-segmentation libraries** (eliminating ML↔Backend preprocessing mismatch), natively supports 512-token context for longer listings/chats, and handles unaccented Vietnamese, teencode, and mixed EN-VI tokens (e.g., `"ck coc 500k"`, `"link otp momo"`, `"ship cod"`) reliably.
 - **Training & Export Setup:**
   - Fine-tuned using PyTorch + Hugging Face `transformers`, then exported and quantized via **Selective Embedding-Only QUInt8 (`per_channel=True`)** (`510.5 MB` per model, `100.0%` PyTorch label parity) using `onnxruntime.quantization`.
-  - Two focused models loaded on CPU inside the backend container (Azure VM B2s, 4GB RAM, `--workers 1`; combined artifact size `~1.02 GB` on disk):
+  - Two focused models loaded on CPU inside the backend container (Google Cloud `e2-standard-2`, 8GB RAM, `--workers 1`; combined artifact size `~1.02 GB` on disk):
     1. **`seeding_detector.onnx`** — Binary classifier (`authentic` vs `seeding`) run in batch across page reviews, outputting `is_seeding` (bool) and `confidence` (0.0–1.0) per review.
     2. **`scam_detector.onnx`** — Multi-class classifier (`clean`, `deposit_scam`, `off_platform_lure`, `impersonation`) run on listing/chat text, outputting `scam_category` and `risk_score` (0–100).
 - **Model Artifact Distribution (`.gitignore` Compliance):**
@@ -90,7 +90,7 @@ To guarantee zero-friction online judging (judges test immediately via one publi
     - Ready-to-copy proactive messages (`COPY_SELLER_INQUIRY` or `COPY_REFUSAL_SCRIPT`).
 
 ### Production Hosting Lock-In
-- **Backend (`backend/`):** **Azure VM (B2s — 2 vCPU, 4 GB RAM, Southeast Asia), paid by GitHub Student Developer Pack Azure credit**, running Docker Compose (FastAPI container + Caddy with automatic HTTPS) behind a stable DuckDNS hostname. Deploy kit and guide: `backend/deploy/` (`DEPLOY.md`).
+- **Backend (`backend/`):** **Google Cloud Compute Engine (`e2-standard-2` — 2 vCPU, 8 GB RAM, `asia-southeast1` Singapore, Free Trial $300 credit)**, running Docker Compose (FastAPI container + Caddy with automatic HTTPS) at live domain **`https://shopsafe-api.duckdns.org`** (static IP `34.142.244.237`). Deploy kit and guide: `backend/deploy/` (`DEPLOY.md`).
   - *Why not Hugging Face Spaces:* Docker Spaces on CPU Basic now require a paid plan. Render/Koyeb free tiers (512 MB RAM) cannot hold two ~535 MB ONNX models.
   - *Interim (30/11–01/12):* served from a team laptop through a Cloudflare quick tunnel for integration testing only. The final hostname is fixed before the extension `.zip` is built.
   - *Uptime:* containers restart automatically; an external monitor pings `/health` every 5 minutes until 11/12.
@@ -112,7 +112,7 @@ To guarantee zero-friction online judging (judges test immediately via one publi
 
 ## 5. API Contract Specifications
 
-All endpoints live under `https://<backend-domain>` (`/api/analyze-page`, `/api/analyze-text`, `/health`) and communicate via `application/json`.
+All endpoints live under **`https://shopsafe-api.duckdns.org`** (`/api/analyze-page`, `/api/analyze-text`, `/health`) and communicate via `application/json`.
 
 ### Shared Enum Definitions
 - `overall_status`: `"SAFE" | "SUSPICIOUS_SEEDING" | "HIGH_RISK_SCAM" | "CRITICAL_PHISHING"`
