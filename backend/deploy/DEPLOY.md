@@ -3,8 +3,9 @@
 Result: `https://<name>.duckdns.org` -> Caddy (automatic HTTPS) -> FastAPI container.
 
 ## 1. VM (VM owner)
-Ubuntu 22.04/24.04, size B2s (2 vCPU, 4 GB RAM), region Southeast Asia, SSH key login (user `azureuser`),
-inbound ports 22, 80, 443, static public IP, budget alert ~50 USD. Keep it running until 12/12.
+Ubuntu 22.04/24.04 with at least 4 GB RAM (production: Google Cloud Compute Engine, Singapore, 8 GB),
+inbound ports 22, 80, 443 (on Google Cloud: tick "Allow HTTP/HTTPS traffic"), static public IP, budget alert ~50 USD.
+Keep it running until 12/12. Connect with the console's browser SSH button or `ssh <user>@<VM_IP>`.
 
 ## 2. Domain
 duckdns.org -> your subdomain -> set "current ip" to the VM IP -> update ip.
@@ -12,7 +13,7 @@ Check on your laptop: `nslookup <name>.duckdns.org` shows the VM IP.
 
 ## 3. One-time setup (on the VM)
 ```bash
-ssh azureuser@<VM_IP>
+ssh <user>@<VM_IP>                                         # or the console's browser SSH
 git clone https://github.com/<owner>/<repo>.git shopsafe   # private repo: use a read-only token as password
 bash shopsafe/backend/deploy/setup.sh
 exit
@@ -20,7 +21,7 @@ exit
 
 ## 4. Secrets (on the VM, never committed)
 ```bash
-ssh azureuser@<VM_IP>
+ssh <user>@<VM_IP>
 cd shopsafe/backend
 cp .env.example .env && nano .env                  # GROQ_API_KEY=..., MOCK_MODE=false
 echo "DOMAIN=<name>.duckdns.org" > deploy/.env
@@ -46,6 +47,6 @@ Then add an UptimeRobot monitor on `https://<name>.duckdns.org/health` every 5 m
 | Memory | `docker stats --no-stream`, `free -h` |
 
 ## If something fails
-- Caddy log says challenge/certificate failed: DuckDNS IP wrong, or ports 80/443 closed in Azure.
+- Caddy log says challenge/certificate failed: DuckDNS IP wrong, or ports 80/443 closed in the cloud firewall.
 - Backend keeps restarting: `docker compose logs backend`; usually a bad `.env` value or out of memory.
 - `/health` shows `llm_provider: template`: GROQ_API_KEY missing/wrong; fix `.env`, then `docker compose up -d`.
