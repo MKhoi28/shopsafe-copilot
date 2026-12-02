@@ -3,30 +3,363 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ShopSafe Copilot – Live Sandbox</title>
+  <title>ShopSafe Copilot – Kiểm tra shop ảo, review ảo và web lừa đảo</title>
+  <meta name="description" content="Trợ lý AI giúp người mua sắm online tại Việt Nam lọc review ảo, phát hiện lừa đặt cọc và chặn trang thanh toán giả mạo trước khi mất tiền.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23a50064' d='M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='m8.5 12 2.5 2.5 4.5-5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js"></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand"><span class="logo" aria-hidden="true">🛡️</span> ShopSafe Copilot <small>Live Sandbox</small></div>
-    <div id="health" class="health" role="status">Đang kết nối backend…</div>
+  <a class="skip" href="#kiem-tra">Bỏ qua tới công cụ kiểm tra</a>
+
+  <!-- Icon sprite (Lucide-style strokes). Referenced with <use href="#i-name">. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M19.4 14.9a2.5 2.5 0 1 0 0-5H18V6a2 2 0 0 0-2-2h-3.9V2.6a2.5 2.5 0 1 0-5 0V4H4a2 2 0 0 0-2 2v3.8h1.5a2.5 2.5 0 0 1 0 5H2V19a2 2 0 0 0 2 2h3.8v-1.5a2.5 2.5 0 0 1 5 0V21H16a2 2 0 0 0 2-2v-4.1z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.6 6.4 7a3.4 3.4 0 0 0-.9 2.6V22"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><path d="M7 7h.01"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.7-4 3-9 3s-9-1.3-9-3M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></symbol>
+  </svg>
+
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="logo" href="#top" aria-label="ShopSafe Copilot – về đầu trang">
+        <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/><path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+        <span>ShopSafe<b>Copilot</b></span>
+      </a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#kiem-tra">Kiểm tra</a></li>
+          <li><a href="#tinh-nang">Tính năng</a></li>
+          <li><a href="#cong-nghe">Công nghệ</a></li>
+          <li><a href="#tien-ich">Tiện ích Chrome</a></li>
+          <li><a href="#minh-bach">Minh bạch</a></li>
+        </ul>
+      </nav>
+      <div class="nav-right">
+        <span id="health" class="health" role="status"><span class="dot"></span><span class="health-text">Đang kết nối…</span></span>
+        <a class="btn btn-sm" href="#tien-ich">Cài tiện ích</a>
+        <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="Mở menu">
+          <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>
+        </button>
+      </div>
+    </div>
   </header>
 
-  <nav id="tabs" class="tabs" role="tablist" aria-label="Kịch bản"></nav>
+  <main id="top">
+    <!-- HERO + CHECKER -->
+    <section class="hero" id="kiem-tra" aria-labelledby="hero-title">
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg> Trợ lý AI mua sắm &amp; chống lừa đảo</p>
+          <h1 id="hero-title">Biết shop thật hay ảo <span class="hl">trước khi trả tiền.</span></h1>
+          <p class="lead">ShopSafe Copilot đọc trang bán hàng, lọc review ảo, nhận ra chiêu lừa đặt cọc và chặn trang thanh toán giả mạo, rồi giải thích bằng tiếng Việt đời thường.</p>
+          <ul class="hero-points">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Miễn phí, không cần đăng nhập</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Kết quả trong vài giây</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg> Mô hình AI tiếng Việt tự huấn luyện</li>
+          </ul>
+        </div>
 
-  <main class="layout">
-    <section class="frame" aria-label="Trang web mô phỏng">
-      <div class="urlbar"><span class="lock" id="lock" aria-hidden="true">🔒</span><span id="url" class="url"></span></div>
-      <div id="page" class="page"></div>
-      <div id="shield" class="shield" role="alertdialog" aria-modal="true" aria-labelledby="shield-title" hidden></div>
+        <div class="checker card" aria-labelledby="checker-title">
+          <h2 id="checker-title" class="sr-only">Công cụ kiểm tra</h2>
+          <div class="seg" role="tablist" aria-label="Loại nội dung cần kiểm tra">
+            <button role="tab" id="tab-page" aria-controls="form-page" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg> Trang bán hàng</button>
+            <button role="tab" id="tab-text" aria-controls="form-text" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg> Tin nhắn / bài đăng</button>
+          </div>
+
+          <form id="form-page" class="form" role="tabpanel" aria-labelledby="tab-page" novalidate>
+            <label class="field">
+              <span>Đường link trang</span>
+              <span class="input-icon">
+                <svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>
+                <input name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://shop-ban-hang.vn/san-pham" required>
+              </span>
+            </label>
+            <details id="more" class="more">
+              <summary><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Thêm nội dung trang, giá và đánh giá <small>(giúp AI chính xác hơn)</small></summary>
+              <div class="more-body">
+                <label class="field"><span>Tiêu đề sản phẩm</span><input name="title" type="text"></label>
+                <label class="field"><span>Mô tả / nội dung bài bán</span><textarea name="page_text" rows="3"></textarea></label>
+                <div class="grid2">
+                  <label class="field"><span>Giá bán (₫)</span><input name="price" type="text" inputmode="numeric" placeholder="8.000.000"></label>
+                  <label class="field"><span>Giá thị trường (₫)</span><input name="market_ref_price" type="text" inputmode="numeric" placeholder="29.500.000"></label>
+                </div>
+                <label class="field"><span>Đánh giá của người mua <small>mỗi dòng một đánh giá, vd: <code>5 | Hàng đẹp</code></small></span><textarea name="reviews" rows="4"></textarea></label>
+                <label class="field"><span>Mã HTML của biểu mẫu thanh toán <small>(tuỳ chọn)</small></span><textarea name="html_snippet" rows="2" placeholder="<form>…</form>" spellcheck="false"></textarea></label>
+              </div>
+            </details>
+            <button class="btn btn-lg btn-block" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg> Kiểm tra ngay</button>
+          </form>
+
+          <form id="form-text" class="form" role="tabpanel" aria-labelledby="tab-text" hidden novalidate>
+            <label class="field">
+              <span>Dán tin nhắn của người bán, bài đăng hoặc SMS</span>
+              <textarea name="content" rows="6" placeholder="Vd: Chuyển cọc 500k giữ máy trước trong 10 phút kẻo mình bán người khác…" required></textarea>
+            </label>
+            <button class="btn btn-lg btn-block" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg> Kiểm tra tin nhắn</button>
+          </form>
+
+          <div class="examples">
+            <p>Chưa có link? Thử ngay một ví dụ có thật:</p>
+            <div id="examples" class="example-list"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <aside class="panel" aria-label="ShopSafe Copilot">
-      <h2 class="panel-title">Copilot</h2>
-      <div id="result" aria-live="polite"><p class="muted">Chọn một kịch bản để bắt đầu.</p></div>
-    </aside>
+    <!-- PROOF (floats over the hero's bottom edge) -->
+    <section class="proof" aria-label="Kết quả đánh giá mô hình">
+      <div class="wrap">
+        <div class="proof-in">
+          <div class="stat"><b>91,7<small>%</small></b><span>độ chính xác phát hiện review ảo trên 3.974 đánh giá thật</span></div>
+          <div class="stat"><b>99,1<small>%</small></b><span>tin nhắn lừa đảo bị phát hiện trên tập kiểm thử</span></div>
+          <div class="stat"><b>~30<small>ms</small></b><span>cho mỗi đánh giá, chạy trên CPU, không cần GPU</span></div>
+          <div class="stat"><b>15</b><span>thương hiệu ví &amp; sàn Việt được bảo vệ khỏi tên miền nhái</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="ket-qua" class="report-section" aria-live="polite" aria-label="Kết quả kiểm tra" hidden>
+      <div class="wrap"><div id="report" class="report" tabindex="-1"></div></div>
+    </section>
+
+    <!-- PROBLEM -->
+    <section class="section" aria-labelledby="problem-title">
+      <div class="wrap">
+        <div class="head">
+          <p class="kicker">Vấn đề</p>
+          <h2 id="problem-title" class="h2">Mua sắm online đang có hai cuộc khủng hoảng niềm tin</h2>
+        </div>
+        <div class="problem-grid">
+          <article class="problem warn">
+            <div class="icon-box"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></div>
+            <h3>Review ảo che giấu chất lượng thật</h3>
+            <p>Đánh giá 5★ "nhận xu", tài khoản clone và bình luận theo mẫu đẩy những lời phàn nàn thật xuống dưới. Người mua không còn biết sản phẩm thực sự ra sao.</p>
+            <figure class="evidence" aria-label="Ví dụ một review ảo">
+              <span class="ev-stars" aria-hidden="true">★★★★★</span>
+              <blockquote>"Mình chưa dùng nhưng thấy gói đẹp nên cho 5 sao lấy xu trước"</blockquote>
+            </figure>
+          </article>
+          <article class="problem danger">
+            <div class="icon-box"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></div>
+            <h3>Lừa cọc và web thanh toán giả</h3>
+            <p>Tên miền nhái ví điện tử, trang "nhận lì xì" đòi OTP, bài rao giá rẻ bắt chuyển cọc gấp. Tiền mất chỉ trong vài phút, trước khi kịp kiểm chứng.</p>
+            <figure class="evidence url" aria-label="Ví dụ một tên miền giả mạo">
+              <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+              <span>https://<mark>momo-khuyenmai-tet</mark>.xyz/xac-thuc-nhan-qua</span>
+            </figure>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES (bento with mini product UI) -->
+    <section class="section alt" id="tinh-nang" aria-labelledby="feat-title">
+      <div class="wrap">
+        <div class="head">
+          <p class="kicker">Tính năng</p>
+          <h2 id="feat-title" class="h2">Một trợ lý, bốn lớp bảo vệ</h2>
+        </div>
+        <div class="bento">
+          <article class="tile t-wide">
+            <div class="mock mock-reviews" aria-hidden="true">
+              <div class="mrv"><span class="tag real">Thật 99%</span><span class="mstars">★★</span><p>Serum lỏng như nước, nắp chai vặn lỏng bị rỉ ra hộp.</p></div>
+              <div class="mrv fake"><span class="tag seed">Ảo 99%</span><span class="mstars">★★★★★</span><p>Quá đỉnh quá đẹp quá rẻ! Mọi người nên mua ngay</p></div>
+              <div class="mrv fake"><span class="tag seed">Ảo 98%</span><span class="mstars">★★★★★</span><p>Giao hàng nhanh 10/10 cho shop 5 sao nhận xu ạ!!!</p></div>
+            </div>
+            <div class="tile-text">
+              <h3><svg class="ic" aria-hidden="true"><use href="#i-filter"/></svg> Lọc review ảo</h3>
+              <p>AI chấm từng đánh giá là thật hay seeding, kèm độ tin cậy, để bạn chỉ đọc ý kiến của người mua thật.</p>
+            </div>
+          </article>
+          <article class="tile">
+            <div class="mock mock-pc" aria-hidden="true">
+              <ul class="pros"><li>Chống ồn tốt trên máy bay</li><li>Pin thực tế khoảng 26 giờ</li></ul>
+              <ul class="cons"><li>Đệm tai hơi nóng sau 2 giờ</li><li>Không gập gọn được</li></ul>
+            </div>
+            <div class="tile-text">
+              <h3><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Ưu, nhược điểm trung thực</h3>
+              <p>Tóm tắt chỉ từ những đánh giá đã xác định là thật.</p>
+            </div>
+          </article>
+          <article class="tile">
+            <div class="mock mock-chat" aria-hidden="true">
+              <div class="bubble in">Chuyển cọc 500k giữ máy trong 10 phút nha, kẻo người khác lấy.</div>
+              <div class="bubble out">Mình chỉ mua qua sàn, nhận hàng kiểm tra xong mới thanh toán ạ.<span class="copy-pill"><svg class="ic"><use href="#i-copy"/></svg> Sao chép</span></div>
+            </div>
+            <div class="tile-text">
+              <h3><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg> Soạn tin nhắn thay bạn</h3>
+              <p>Câu hỏi kiểm chứng hoặc lời từ chối cọc lịch sự, sao chép bằng một chạm.</p>
+            </div>
+          </article>
+          <article class="tile t-wide">
+            <div class="mock mock-browser" aria-hidden="true">
+              <div class="mb-bar"><i></i><i></i><i></i><span class="mb-url"><svg class="ic"><use href="#i-alert"/></svg> momo-khuyenmai-tet.xyz</span></div>
+              <div class="mb-body">
+                <div class="mb-form"><span></span><span></span><span class="short"></span></div>
+                <div class="mb-shield"><svg class="ic"><use href="#i-shield-alert"/></svg><b>Đã chặn trang giả mạo</b><small>Đừng nhập mật khẩu hay OTP</small></div>
+              </div>
+            </div>
+            <div class="tile-text">
+              <h3><svg class="ic" aria-hidden="true"><use href="#i-shield-alert"/></svg> Khiên mềm chặn phishing</h3>
+              <p>Khi trang giả mạo đòi mật khẩu, OTP hay số thẻ, tiện ích Chrome che trang lại trước khi bạn kịp nhập.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS / TECH -->
+    <section class="section" id="cong-nghe" aria-labelledby="tech-title">
+      <div class="wrap">
+        <div class="head">
+          <p class="kicker">Công nghệ</p>
+          <h2 id="tech-title" class="h2">Kiến trúc AI mã nguồn mở hai tầng</h2>
+          <p class="sub">Mô hình chuyên biệt tự huấn luyện cho tốc độ và độ chính xác, cộng với bộ quy tắc bảo mật và mô hình ngôn ngữ lớn để giải thích.</p>
+        </div>
+
+        <ol class="flow">
+          <li><span class="flow-n">1</span><div><h3>Đọc trang</h3><p>Đường link, nội dung, giá, biểu mẫu và tối đa 50 đánh giá.</p></div></li>
+          <li><span class="flow-n">2</span><div><h3>Tầng 1 · Mô hình chuyên biệt</h3><p>Hai mô hình <code>xlm-roberta-base</code> fine-tune cho tiếng Việt, chạy ONNX trên CPU.</p></div></li>
+          <li><span class="flow-n">3</span><div><h3>Tầng 2 · Bảo mật + LLM</h3><p>Bắt tên miền nhái, form đòi OTP, giá bất thường; LLM giải thích và soạn tin nhắn.</p></div></li>
+          <li><span class="flow-n">4</span><div><h3>Kết luận</h3><p>Điểm tin cậy, bằng chứng cụ thể và hành động gợi ý.</p></div></li>
+        </ol>
+
+        <div class="model-grid">
+          <article class="model card">
+            <header><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><div><h3>Bộ phát hiện review ảo</h3><code>seeding_detector.onnx</code></div></header>
+            <dl class="metrics">
+              <div><dt>Chính xác</dt><dd>91,67%</dd></div>
+              <div><dt>Macro-F1</dt><dd>0,893</dd></div>
+              <div><dt>Mỗi review</dt><dd>33,5<small>ms</small></dd></div>
+            </dl>
+            <p class="note">Đo trên 3.974 đánh giá thật của bộ kiểm thử chính thức UIT-ViSpamReviews.</p>
+          </article>
+          <article class="model card">
+            <header><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><div><h3>Bộ phát hiện lừa đảo (4 lớp)</h3><code>scam_detector.onnx</code></div></header>
+            <dl class="metrics">
+              <div><dt>Chính xác</dt><dd>98,31%</dd></div>
+              <div><dt>Macro-F1</dt><dd>0,987</dd></div>
+              <div><dt>Mỗi tin</dt><dd>28,9<small>ms</small></dd></div>
+            </dl>
+            <p class="note">Phân loại: bình thường, lừa đặt cọc, dụ giao dịch ngoài sàn, mạo danh ví/ngân hàng.</p>
+          </article>
+          <article class="model card">
+            <header><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg><div><h3>Bộ máy bảo mật + LLM</h3><code>gpt-oss-120b</code></div></header>
+            <ul class="ticks">
+              <li>Phát hiện tên miền nhái 15 thương hiệu + danh sách đen ChongLuaDao</li>
+              <li>Soi biểu mẫu đòi mật khẩu / OTP / PIN / thẻ</li>
+              <li>Cảnh báo giá thấp hơn thị trường trên 60%</li>
+              <li>LLM lỗi? Tự chuyển sang mẫu tiếng Việt, không bao giờ trả lỗi</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXTENSION -->
+    <section class="section dark" id="tien-ich" aria-labelledby="ext-title">
+      <div class="wrap ext-in">
+        <div>
+          <p class="kicker">Tiện ích Chrome</p>
+          <h2 id="ext-title" class="h2">Bảo vệ ngay trên trang bạn đang mua sắm</h2>
+          <p class="sub">Tiện ích dùng chung bộ não AI với trang này. Mở bảng bên cạnh trên Shopee, Tiki, Lazada hay bất kỳ shop nào, bấm một nút là có kết quả. Gặp trang đòi OTP giả mạo, Khiên mềm tự bật mà không cần bấm gì.</p>
+          <ul class="sites" aria-label="Trang được hỗ trợ">
+            <li>Shopee</li><li>Tiki</li><li>Lazada</li><li>Mọi trang có đánh giá</li>
+          </ul>
+          <div class="btn-row">
+            <a class="btn" href="https://github.com/MKhoi28/shopsafe-copilot/tree/main/extension" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg> Tải mã tiện ích</a>
+            <a class="btn btn-ghost" href="#kiem-tra">Thử trên web trước <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+        </div>
+        <ol class="steps card" aria-label="Cách cài đặt">
+          <li><b>Tải thư mục <code>extension/</code></b> từ kho mã nguồn và giải nén.</li>
+          <li><b>Mở <code>chrome://extensions</code></b> và bật <i>Chế độ dành cho nhà phát triển</i>.</li>
+          <li><b>Bấm "Tải tiện ích đã giải nén"</b> rồi chọn thư mục <code>extension</code>.</li>
+          <li><b>Ghim ShopSafe Copilot</b>, mở trang sản phẩm và bấm <i>"Phân tích trang này"</i>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- TRANSPARENCY -->
+    <section class="section" id="minh-bach" aria-labelledby="open-title">
+      <div class="wrap">
+        <div class="head">
+          <p class="kicker">Minh bạch</p>
+          <h2 id="open-title" class="h2">Dữ liệu hợp pháp, mô hình công khai</h2>
+        </div>
+        <div class="open-grid">
+          <article class="open">
+            <svg class="ic" aria-hidden="true"><use href="#i-database"/></svg>
+            <h3>Dữ liệu huấn luyện</h3>
+            <p>UIT-ViSpamReviews (MIT), bộ SMS lừa đảo tiếng Việt đã ẩn danh (CC-BY-4.0) và dữ liệu tổng hợp do đội tự viết, không chứa thông tin cá nhân thật.</p>
+          </article>
+          <article class="open">
+            <svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>
+            <h3>Mô hình mở</h3>
+            <p>Hai mô hình ONNX được công bố trên <a href="https://huggingface.co/dfuc1302/shopsafe-copilot-xlmr-onnx" target="_blank" rel="noopener">Hugging Face</a>. LLM dùng trọng số mở <code>gpt-oss</code> (Apache-2.0).</p>
+          </article>
+          <article class="open">
+            <svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>
+            <h3>AI chỉ là trợ lý</h3>
+            <p>Kết quả là gợi ý để bạn cân nhắc. Luôn tự kiểm tra lại người bán, và không bao giờ đưa mã OTP cho bất kỳ ai.</p>
+          </article>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <div>
+        <a class="logo" href="#top"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/><path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>ShopSafe<b>Copilot</b></span></a>
+        <p>Dự thi MoMo Tech Contest 2026 · Chủ đề 1 (Trợ lý AI mua sắm) &amp; Chủ đề 3 (Chống lừa đảo).</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="https://github.com/MKhoi28/shopsafe-copilot" target="_blank" rel="noopener">Mã nguồn</a></li>
+        <li><a href="https://huggingface.co/dfuc1302/shopsafe-copilot-xlmr-onnx" target="_blank" rel="noopener">Mô hình</a></li>
+        <li><a id="api-link" href="#" target="_blank" rel="noopener">Trạng thái API</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- Soft Shield: what the Chrome extension shows on a phishing page. -->
+  <div id="shield" class="shield" role="alertdialog" aria-modal="true" aria-labelledby="shield-title" aria-describedby="shield-desc" hidden>
+    <div class="shield-box">
+      <svg class="shield-ic" aria-hidden="true"><use href="#i-shield-alert"/></svg>
+      <h2 id="shield-title">ShopSafe đã chặn trang này</h2>
+      <p id="shield-desc">Trang có dấu hiệu giả mạo và đang đòi thông tin nhạy cảm. Đừng nhập mật khẩu, OTP hay thông tin thẻ.</p>
+      <ul id="shield-reasons"></ul>
+      <p class="shield-note">Đây là Khiên mềm. Khi bạn cài tiện ích Chrome, lớp chặn này tự hiện ngay trên trang giả mạo.</p>
+      <div class="btn-row">
+        <button class="btn btn-white" id="shield-close" type="button">Đã hiểu, xem chi tiết</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

@@ -2,10 +2,10 @@
 const API = String(globalThis.SHOPSAFE_API || "").replace(/\/+$/, "");
 
 const STATUS = {
-  SAFE: { label: "An toàn", cls: "safe" },
-  SUSPICIOUS_SEEDING: { label: "Đáng ngờ – cần kiểm tra", cls: "warn" },
-  HIGH_RISK_SCAM: { label: "Rủi ro lừa đảo cao", cls: "danger" },
-  CRITICAL_PHISHING: { label: "Nguy hiểm – trang giả mạo", cls: "critical" },
+  SAFE: { label: "An toàn", cls: "safe", icon: "i-shield-check" },
+  SUSPICIOUS_SEEDING: { label: "Đáng ngờ – nhiều review ảo", cls: "warn", icon: "i-alert" },
+  HIGH_RISK_SCAM: { label: "Rủi ro lừa đảo cao", cls: "danger", icon: "i-shield-alert" },
+  CRITICAL_PHISHING: { label: "Nguy hiểm – trang giả mạo", cls: "critical", icon: "i-shield-alert" },
 };
 const REASONS = {
   TYPOSQUATTING_DOMAIN: "Tên miền giả mạo thương hiệu",
@@ -27,11 +27,22 @@ function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "class") n.className = v;
+    else if (k === "style") n.style.cssText = v;
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
   }
   for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid instanceof Node ? kid : String(kid));
   return n;
+}
+function icon(id) {
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg");
+  s.setAttribute("class", "ic");
+  s.setAttribute("aria-hidden", "true");
+  const u = document.createElementNS(ns, "use");
+  u.setAttribute("href", "#" + id);
+  s.append(u);
+  return s;
 }
 const vnd = (n) => (n == null || n === "" ? "" : Number(n).toLocaleString("vi-VN") + "₫");
 
@@ -49,146 +60,19 @@ async function call(path, body) {
 }
 
 async function checkHealth() {
-  const h = $("health");
+  const h = $("health"), txt = h.querySelector(".health-text");
   try {
     const { data } = await call("/health");
     const ready = Object.values(data.models_loaded || {}).every(Boolean);
     h.className = "health " + (ready ? "ok" : "bad");
-    h.textContent = ready ? `Backend sẵn sàng · AI: ${data.llm_provider}` : "Backend đang tải mô hình…";
+    txt.textContent = ready ? "AI đang hoạt động" : "AI đang khởi động…";
   } catch {
     h.className = "health bad";
-    h.textContent = "Không kết nối được backend";
+    txt.textContent = "Mất kết nối AI";
   }
 }
 
-// ---------- simulated page (left) ----------
-function showPage(p) {
-  $("url").textContent = p.url || "";
-  $("lock").textContent = String(p.url || "").startsWith("https://") ? "🔒" : "⚠️";
-  hideShield();
-  const page = $("page");
-  page.replaceChildren(
-    el("h1", {}, p.title || "(không có tiêu đề)"),
-    p.price ? el("div", { class: "price" }, vnd(p.price), p.market_ref_price ? el("s", {}, vnd(p.market_ref_price)) : null) : null,
-    p.page_text ? el("p", {}, p.page_text) : null,
-    p.html_snippet ? el("div", {}, el("h3", {}, "Mã HTML biểu mẫu trên trang"), el("pre", {}, p.html_snippet)) : null,
-    p.reviews?.length
-      ? el("div", {}, el("h3", {}, `Đánh giá (${p.reviews.length})`),
-          el("ul", { class: "reviews" }, p.reviews.map((r, i) =>
-            el("li", { class: "review", id: `rv-${i}` },
-              el("div", { class: "who" }, `${r.author || "ẩn danh"} · ${"★".repeat(Number(r.rating) || 0)}`),
-              el("div", {}, r.comment || "")))))
-      : null,
-  );
-}
-
-function markReviews(breakdown = []) {
-  for (const b of breakdown) {
-    const li = $(`rv-${b.index}`);
-    if (!li) continue;
-    li.classList.toggle("seeded", b.is_seeding);
-    li.querySelector(".tag")?.remove();
-    const pct = Math.round(b.confidence * 100);
-    li.querySelector(".who").append(el("span", { class: "tag " + (b.is_seeding ? "seed" : "real") },
-      b.is_seeding ? `Seeding ${pct}%` : `Người mua thật ${pct}%`));
-  }
-}
-
-// ---------- Soft Shield ----------
-function showShield(r) {
-  const s = $("shield");
-  s.replaceChildren(
-    el("h2", { id: "shield-title" }, "🛡️ ShopSafe đã tạm chặn trang này"),
-    el("p", {}, "Trang có dấu hiệu giả mạo và đang đòi thông tin nhạy cảm. Đừng nhập mật khẩu, OTP hay thông tin thẻ."),
-    el("ul", {}, (r.security_evaluation.reasons || []).map((x) => el("li", {}, x))),
-    el("div", { class: "btns" },
-      el("button", { class: "btn", onclick: () => select(0) }, "Thoát khỏi trang"),
-      el("button", { class: "btn ghost", onclick: hideShield }, "Tôi hiểu rủi ro, vẫn xem")),
-  );
-  s.hidden = false;
-  s.querySelector("button").focus();
-}
-function hideShield() { $("shield").hidden = true; }
-
-// ---------- result panel (right) ----------
-function copyButton(text) {
-  return el("button", { class: "btn ghost", onclick: async (e) => {
-    try { await navigator.clipboard.writeText(text); e.target.textContent = "Đã sao chép ✓"; }
-    catch { e.target.textContent = "Không sao chép được"; }
-  } }, "Sao chép");
-}
-
-function statusBox(status, scoreText) {
-  const s = STATUS[status] || { label: status, cls: "warn" };
-  return el("div", { class: `status ${s.cls}` }, el("div", { class: "label" }, s.label), el("div", { class: "score" }, scoreText));
-}
-
-function list(title, items) {
-  return items?.length ? el("div", { class: "block" }, el("h3", {}, title), el("ul", {}, items.map((x) => el("li", {}, x)))) : null;
-}
-
-function actionsBlock(actions) {
-  if (!actions?.length) return null;
-  return el("div", { class: "block" }, el("h3", {}, "Copilot đề xuất"),
-    actions.map((a) => el("div", { class: "action" },
-      el("strong", {}, a.label),
-      a.payload ? el("p", {}, a.payload) : null,
-      a.payload ? copyButton(a.payload) : null,
-      a.type === "BLOCK_AND_RETURN" ? el("button", { class: "btn", onclick: () => select(0) }, "Thoát") : null)));
-}
-
-function renderPageResult(r, ms) {
-  const sec = r.security_evaluation, scam = r.scam_evaluation, rev = r.review_evaluation;
-  $("result").replaceChildren(
-    statusBox(r.overall_status, `Điểm tin cậy: ${r.trust_score}/100`),
-    el("p", {}, r.explanation),
-    r.reason_codes?.length ? el("div", { class: "chips" }, r.reason_codes.map((c) => el("span", { class: "chip" }, REASONS[c] || c))) : null,
-    list("Bằng chứng bảo mật", sec.reasons),
-    sec.price_anomaly.discount_percent != null
-      ? el("div", { class: "block" }, el("h3", {}, "Giá"), `Thấp hơn giá thị trường ${sec.price_anomaly.discount_percent}%` + (sec.price_anomaly.is_anomalous ? " – bất thường" : ""))
-      : null,
-    scam.scam_category !== "clean"
-      ? el("div", { class: "block" }, el("h3", {}, "Nội dung"), `${SCAM_CATEGORY[scam.scam_category]} · rủi ro ${scam.risk_score}/100`)
-      : null,
-    rev.total_reviews
-      ? el("div", { class: "block" }, el("h3", {}, "Đánh giá"),
-          `${rev.seeding_count}/${rev.total_reviews} đánh giá có dấu hiệu seeding (${rev.seeding_percentage}%).`,
-          rev.authentic_summary ? el("p", { class: "muted" }, rev.authentic_summary) : null)
-      : null,
-    list("Ưu điểm (từ người mua thật)", rev.pros),
-    list("Nhược điểm (từ người mua thật)", rev.cons),
-    actionsBlock(r.suggested_actions),
-    el("div", { class: "meta" }, `${ms} ms · ${r.llm_fallback ? "lời giải thích dạng mẫu" : "lời giải thích bởi AI"}`),
-  );
-  markReviews(rev.reviews_breakdown);
-  if (sec.soft_shield_active) showShield(r);
-}
-
-function renderTextResult(r, ms) {
-  $("result").replaceChildren(
-    statusBox(r.overall_status, `Rủi ro: ${r.risk_score}/100 · ${SCAM_CATEGORY[r.scam_category] || r.scam_category}`),
-    el("p", {}, r.explanation),
-    r.detected_patterns?.length ? el("div", { class: "chips" }, r.detected_patterns.map((c) => el("span", { class: "chip" }, REASONS[c] || c))) : null,
-    r.counter_action_script
-      ? el("div", { class: "block" }, el("h3", {}, "Tin nhắn trả lời gợi ý"),
-          el("div", { class: "action" }, el("p", {}, r.counter_action_script), copyButton(r.counter_action_script)))
-      : null,
-    el("div", { class: "meta" }, `${ms} ms · ${r.llm_fallback ? "lời giải thích dạng mẫu" : "lời giải thích bởi AI"}`),
-  );
-}
-
-async function run(path, body, render) {
-  $("result").replaceChildren(el("p", {}, el("span", { class: "spinner", "aria-hidden": "true" }), "Đang phân tích…"));
-  try {
-    const { data, ms } = await call(path, body);
-    render(data, ms);
-  } catch (e) {
-    $("result").replaceChildren(el("p", { class: "error" }, "Không phân tích được: " + e.message),
-      el("p", { class: "muted" }, "Kiểm tra backend đang chạy và địa chỉ trong config.js."));
-  }
-}
-
-// ---------- playground (tab 5) ----------
+// ---------- input parsing ----------
 function parseReviews(text) {
   // One review per line: "5 | comment" or just "comment".
   return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
@@ -197,62 +81,226 @@ function parseReviews(text) {
   });
 }
 // VND is whole numbers and Vietnamese writes thousands as "8.000.000", so keep digits only.
-const num = (v) => Number(String(v).replace(/\D/g, "")) || null;
+const num = (v) => Number(String(v ?? "").replace(/\D/g, "")) || null;
+// People paste "shopee.vn/abc" without a scheme; the backend's domain checks need one.
+const withScheme = (u) => (/^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : "https://" + u);
 
-function showPlayground() {
-  hideShield();
-  $("url").textContent = "Playground – nhập dữ liệu bất kỳ";
-  const f = el("form", { class: "form", onsubmit: (e) => e.preventDefault() },
-    el("label", {}, "URL trang", el("input", { name: "url", placeholder: "https://...", required: true })),
-    el("label", {}, "Tiêu đề", el("input", { name: "title" })),
-    el("label", {}, "Nội dung trang / tin rao / đoạn chat", el("textarea", { name: "page_text" })),
-    el("div", { class: "row" },
-      el("label", {}, "Giá bán (₫)", el("input", { name: "price", inputmode: "numeric" })),
-      el("label", {}, "Giá thị trường (₫)", el("input", { name: "market_ref_price", inputmode: "numeric" }))),
-    el("label", {}, "Mã HTML biểu mẫu (tuỳ chọn)", el("textarea", { name: "html_snippet", placeholder: "<form>...</form>" })),
-    el("label", {}, "Đánh giá – mỗi dòng một đánh giá (vd: 5 | Hàng đẹp)", el("textarea", { name: "reviews" })),
-    el("div", { class: "btns" },
-      el("button", { class: "btn", type: "button", onclick: () => {
-        if (!f.reportValidity()) return;
-        const v = Object.fromEntries(new FormData(f));
-        run("/api/analyze-page", {
-          url: v.url.trim(), title: v.title, page_text: v.page_text, html_snippet: v.html_snippet,
-          price: num(v.price), market_ref_price: num(v.market_ref_price), reviews: parseReviews(v.reviews),
-        }, renderPageResult);
-      } }, "Phân tích trang"),
-      el("button", { class: "btn ghost", type: "button", onclick: () => {
-        const content = new FormData(f).get("page_text").trim();
-        if (!content) return f.page_text.focus();
-        run("/api/analyze-text", { content, context: "social_chat" }, renderTextResult);
-      } }, "Chỉ phân tích đoạn chat")));
-  $("page").replaceChildren(f);
-  $("result").replaceChildren(el("p", { class: "muted" }, "Nhập dữ liệu rồi bấm Phân tích."));
+// ---------- report ----------
+function copyButton(text) {
+  return el("button", { class: "btn btn-sm btn-ghost", type: "button", onclick: async (e) => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(text); b.replaceChildren(icon("i-check"), "Đã sao chép"); }
+    catch { b.textContent = "Không sao chép được"; }
+  } }, icon("i-copy"), "Sao chép tin nhắn");
 }
 
-// ---------- tabs ----------
-let scenarios = [];
-function select(i) {
-  document.querySelectorAll(".tab").forEach((t, j) => t.setAttribute("aria-selected", String(j === i)));
-  if (i < scenarios.length) {
-    const p = scenarios[i].request_payload;
-    showPage(p);
-    run("/api/analyze-page", p, renderPageResult);
-  } else {
-    showPlayground();
+function verdict(status, score, scoreLabel, heading, explanation, codes) {
+  const s = STATUS[status] || { label: status, cls: "warn", icon: "i-alert" };
+  return el("article", { class: `card verdict ${s.cls}` },
+    el("div", { class: "gauge", style: `--v:${Number(score) || 0}`, role: "img", "aria-label": `${scoreLabel}: ${score}/100` },
+      el("div", {}, el("b", {}, score), el("small", {}, scoreLabel))),
+    el("div", {},
+      el("span", { class: "verdict-badge" }, icon(s.icon), s.label),
+      heading ? el("h3", {}, heading) : null,
+      el("p", {}, explanation),
+      codes?.length ? el("div", { class: "chips" }, codes.map((c) => el("span", { class: "chip" }, REASONS[c] || c))) : null));
+}
+
+const panel = (title, iconId, wide, ...body) =>
+  el("section", { class: "card panel" + (wide ? " wide" : "") }, el("h4", {}, icon(iconId), title), ...body);
+
+function kvRow(k, v, tone) { return el("div", {}, el("dt", {}, k), el("dd", { class: tone || "" }, v)); }
+
+function actionsPanel(actions) {
+  if (!actions?.length) return null;
+  return panel("Copilot làm thay bạn", "i-send", true,
+    actions.map((a) => el("div", { class: "action" },
+      el("strong", {}, a.label),
+      a.payload ? el("blockquote", {}, a.payload) : null,
+      a.payload ? copyButton(a.payload) : null,
+      // These two have no payload, so tell the user what to actually do.
+      a.type === "BLOCK_AND_RETURN" ? el("p", { class: "meta", style: "margin:0" }, "Đóng tab trang này ngay. Không nhập mật khẩu, OTP hay số thẻ.") : null,
+      a.type === "REPORT_SCAM" ? el("a", { class: "btn btn-sm btn-ghost", href: "https://chongluadao.vn", target: "_blank", rel: "noopener" }, "Báo cáo tại chongluadao.vn") : null)));
+}
+
+function reviewsPanel(rev) {
+  if (!rev.total_reviews) return null;
+  const realPct = 100 - rev.seeding_percentage;
+  return panel(`Phân tích ${rev.total_reviews} đánh giá`, "i-star", true,
+    el("p", { style: "margin:0" }, el("b", {}, `${rev.seeding_count}/${rev.total_reviews}`), ` đánh giá có dấu hiệu seeding (${rev.seeding_percentage}%).`),
+    el("div", { class: "split-bar", "aria-hidden": "true" },
+      el("span", { class: "real", style: `width:${realPct}%` }), el("span", { class: "fake", style: `width:${rev.seeding_percentage}%` })),
+    el("div", { class: "legend" },
+      el("span", { style: "--c:var(--safe)" }, `Người mua thật: ${rev.authentic_count}`),
+      el("span", { style: "--c:var(--critical)" }, `Review ảo: ${rev.seeding_count}`)),
+    rev.authentic_summary ? el("p", { class: "meta" }, rev.authentic_summary) : null,
+    rev.reviews_breakdown?.length
+      ? el("ul", { class: "revs" }, rev.reviews_breakdown.map((b) => el("li", { class: b.is_seeding ? "seeded" : "" },
+          el("span", { class: "tag " + (b.is_seeding ? "seed" : "real") },
+            `${b.is_seeding ? "Ảo" : "Thật"} ${Math.round(b.confidence * 100)}%`),
+          b.rating ? el("span", { class: "stars", "aria-label": `${b.rating} sao` }, "★".repeat(b.rating)) : null,
+          el("span", { class: "rv-text" }, b.comment))))
+      : null);
+}
+
+function pcPanel(title, items, kind, wide) {
+  if (!items?.length) return null;
+  return panel(title, kind === "pros" ? "i-plus" : "i-minus", wide,
+    el("ul", { class: `pc ${kind}` }, items.map((x) => el("li", {}, icon(kind === "pros" ? "i-check" : "i-x"), el("span", {}, x)))));
+}
+
+function hostOf(u) { try { return new URL(u).host; } catch { return u; } }
+
+function renderPageResult(r, ms, req) {
+  const sec = r.security_evaluation, scam = r.scam_evaluation, rev = r.review_evaluation, pa = sec.price_anomaly;
+  $("report").replaceChildren(
+    verdict(r.overall_status, r.trust_score, "Điểm tin cậy", req.title || hostOf(req.url), r.explanation, r.reason_codes),
+    el("div", { class: "report-grid" },
+      panel("Kiểm tra bảo mật", "i-lock", !sec.reasons?.length,
+        el("dl", { class: "kv" },
+          kvRow("Tên miền", sec.is_typosquatting ? `Nhái ${sec.target_brand || "thương hiệu"}` : "Không thấy dấu hiệu nhái", sec.is_typosquatting ? "bad" : "good"),
+          kvRow("Biểu mẫu nhạy cảm", sec.suspicious_fields?.length ? sec.suspicious_fields.join(", ") : "Không có", sec.suspicious_fields?.length ? "bad" : "good"),
+          kvRow("Nội dung", scam.scam_category === "clean" ? "Không phát hiện lừa đảo" : `${SCAM_CATEGORY[scam.scam_category] || scam.scam_category} · ${scam.risk_score}/100`, scam.scam_category === "clean" ? "good" : "bad"),
+          pa.discount_percent != null ? kvRow("Giá so với thị trường", `Thấp hơn ${pa.discount_percent}%`, pa.is_anomalous ? "bad" : "") : null)),
+      sec.reasons?.length ? panel("Bằng chứng cụ thể", "i-alert", false, el("ul", {}, sec.reasons.map((x) => el("li", {}, x)))) : null,
+      reviewsPanel(rev),
+      // A lone pros or cons list spans the full row instead of leaving half of it empty.
+      pcPanel("Ưu điểm (từ người mua thật)", rev.pros, "pros", !rev.cons?.length),
+      pcPanel("Nhược điểm (từ người mua thật)", rev.cons, "cons", !rev.pros?.length),
+      actionsPanel(r.suggested_actions)),
+    el("p", { class: "meta" }, `Phân tích trong ${ms} ms · ${r.llm_fallback ? "giải thích theo mẫu (LLM tạm bận)" : "giải thích bởi AI"}`),
+  );
+  if (sec.soft_shield_active) showShield(sec.reasons);
+}
+
+function renderTextResult(r, ms) {
+  $("report").replaceChildren(
+    verdict(r.overall_status, r.risk_score, "Mức rủi ro",
+      r.scam_category === "clean" ? null : `Dạng lừa đảo: ${SCAM_CATEGORY[r.scam_category] || r.scam_category}`, r.explanation, r.detected_patterns),
+    r.counter_action_script
+      ? actionsPanel([{ label: "Tin nhắn trả lời gợi ý", payload: r.counter_action_script }])
+      : null,
+    el("p", { class: "meta" }, `Phân tích trong ${ms} ms · ${r.llm_fallback ? "giải thích theo mẫu (LLM tạm bận)" : "giải thích bởi AI"}`),
+  );
+}
+
+let busy = false;
+async function run(path, body, render) {
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll(".checker button[type=submit], .example").forEach((b) => (b.disabled = true));
+  const sec = $("ket-qua");
+  sec.hidden = false;
+  $("report").replaceChildren(el("div", { class: "card loading" }, el("span", { class: "spinner", "aria-hidden": "true" }),
+    "AI đang đọc trang, chấm từng đánh giá và kiểm tra bảo mật…"));
+  sec.scrollIntoView({ block: "start" });
+  try {
+    const { data, ms } = await call(path, body);
+    render(data, ms, body);
+  } catch (e) {
+    $("report").replaceChildren(el("div", { class: "card error-box" },
+      el("h3", {}, "Chưa phân tích được"),
+      el("p", {}, e.message === "Failed to fetch" ? "Không kết nối được máy chủ AI. Vui lòng thử lại sau ít phút." : e.message)));
+  } finally {
+    busy = false;
+    document.querySelectorAll(".checker button[type=submit], .example").forEach((b) => (b.disabled = false));
   }
 }
+
+// ---------- Soft Shield ----------
+let shieldReturn = null;
+function showShield(reasons) {
+  shieldReturn = document.activeElement;
+  $("shield-reasons").replaceChildren(...(reasons || []).map((x) => el("li", {}, x)));
+  $("shield").hidden = false;
+  $("shield-close").focus();
+}
+function hideShield() {
+  $("shield").hidden = true;
+  (shieldReturn && document.contains(shieldReturn) ? shieldReturn : $("report")).focus?.();
+}
+
+// ---------- checker forms ----------
+function setMode(mode) {
+  for (const [tab, form] of [["tab-page", "form-page"], ["tab-text", "form-text"]]) {
+    const on = form === "form-" + mode;
+    $(tab).setAttribute("aria-selected", String(on));
+    $(tab).tabIndex = on ? 0 : -1;
+    $(form).hidden = !on;
+  }
+}
+
+function submitPage(e) {
+  e?.preventDefault();
+  const f = $("form-page"), url = f.url.value.trim();
+  f.url.setAttribute("aria-invalid", String(!url));
+  if (!url) return f.url.focus();
+  const v = Object.fromEntries(new FormData(f));
+  run("/api/analyze-page", {
+    url: withScheme(url), title: v.title.trim(), page_text: v.page_text, html_snippet: v.html_snippet,
+    price: num(v.price), market_ref_price: num(v.market_ref_price), reviews: parseReviews(v.reviews),
+  }, renderPageResult);
+}
+
+function submitText(e) {
+  e.preventDefault();
+  const t = $("form-text").content, content = t.value.trim();
+  t.setAttribute("aria-invalid", String(!content));
+  if (!content) return t.focus();
+  run("/api/analyze-text", { content, context: "social_chat" }, renderTextResult);
+}
+
+function loadExample(s) {
+  const p = s.request_payload, f = $("form-page");
+  setMode("page");
+  f.url.value = p.url || "";
+  f.title.value = p.title || "";
+  f.page_text.value = p.page_text || "";
+  f.price.value = p.price ? Number(p.price).toLocaleString("vi-VN") : "";
+  f.market_ref_price.value = p.market_ref_price ? Number(p.market_ref_price).toLocaleString("vi-VN") : "";
+  f.html_snippet.value = p.html_snippet || "";
+  f.reviews.value = (p.reviews || []).map((r) => (r.rating ? `${r.rating} | ${r.comment}` : r.comment)).join("\n");
+  $("more").open = true;
+  submitPage();
+}
+
+const EXAMPLE_TONE = { SAFE: "var(--safe)", SUSPICIOUS_SEEDING: "var(--warn)", HIGH_RISK_SCAM: "var(--danger)", CRITICAL_PHISHING: "var(--critical)" };
 
 async function init() {
   checkHealth();
+  $("api-link").href = API + "/health";
+  $("form-page").addEventListener("submit", submitPage);
+  $("form-text").addEventListener("submit", submitText);
+  $("tab-page").addEventListener("click", () => setMode("page"));
+  $("tab-text").addEventListener("click", () => setMode("text"));
+  $("tab-page").parentElement.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = $("tab-page").getAttribute("aria-selected") === "true" ? "text" : "page";
+    setMode(next);
+    $("tab-" + next).focus();
+  });
+  $("shield-close").addEventListener("click", hideShield);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("shield").hidden) hideShield(); });
+
+  const menu = $("menu-btn"), links = $("nav-links");
+  menu.addEventListener("click", () => {
+    const open = links.classList.toggle("open");
+    menu.setAttribute("aria-expanded", String(open));
+  });
+  links.addEventListener("click", (e) => {
+    if (e.target.closest("a")) { links.classList.remove("open"); menu.setAttribute("aria-expanded", "false"); }
+  });
+
   try {
-    scenarios = (await (await fetch("scenarios.json")).json()).scenarios;
+    const { scenarios } = await (await fetch("scenarios.json")).json();
+    $("examples").replaceChildren(...scenarios.map((s) =>
+      el("button", { class: "example", type: "button", onclick: () => loadExample(s) },
+        el("span", { class: "dot", style: `background:${EXAMPLE_TONE[s.expected_overall_status] || "var(--muted)"}` }),
+        s.tab_label.replace(/^#\d+\s*/, ""))));
   } catch {
-    scenarios = [];
+    $("examples").closest(".examples").hidden = true;
   }
-  const labels = [...scenarios.map((s) => s.tab_label), "#5 Playground"];
-  $("tabs").replaceChildren(...labels.map((label, i) =>
-    el("button", { class: "tab", role: "tab", "aria-selected": "false", onclick: () => select(i) }, label)));
 }
 
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", init);
-if (typeof module !== "undefined") module.exports = { parseReviews, num };
+if (typeof module !== "undefined") module.exports = { parseReviews, num, withScheme };
