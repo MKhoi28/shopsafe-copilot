@@ -9,6 +9,7 @@
     otherwise the repeated block on the page that looks like a review list (3+ same-structure blocks with a date,
     stars, or markers like "Đã mua tại" / "Hữu ích"; groups with prices are skipped as product grids), then applies the same 30/15/5 stratified sampler when star ratings are present. It reads what
     is loaded on the page (it does not click "next"). Tested on Thế Giới Di Động and Lazada.
+- **Seller-response stripping (VN & EN):** drops shop replies (`Phản hồi của Người Bán`, `Seller's Response`, Lazada `.seller-reply`, etc.) before ML scoring so automated shop thank-you notes never skew seeding scores or summaries, while preserving real buyer reviews that mention shop responsiveness.
 - **Auto Soft Shield:** on any page with a password / OTP / PIN / card field, the extension checks the page by itself
   (on load, and when you click into such a field) and covers it with a red overlay if the backend says it is phishing.
 
@@ -17,6 +18,13 @@
 2. Chrome -> `chrome://extensions` -> turn on **Developer mode** -> **Load unpacked** -> pick this `extension` folder.
 3. Pin the extension, click its icon: the side panel opens.
 After changing any file, click **Reload** on the extension card and refresh the tab you test on.
+
+## Unit Tests
+```bash
+node --check extension/content.js
+node --check extension/sidepanel.js
+node --test extension/test/stratified-sampling.test.js
+```
 
 ## Test the Soft Shield locally
 ```

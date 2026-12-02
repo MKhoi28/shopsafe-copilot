@@ -9,11 +9,12 @@
 
 ## 1. Live Links & Resources
 
-- **Web Live Sandbox (Primary Judging Link):** `<TODO: Paste Vercel URL before submission>`
-- **Live Backend API (Google Cloud `e2-standard-2`, 2 vCPU / 8GB RAM, Singapore — Docker Compose + Caddy HTTPS):** [`https://shopsafe-api.duckdns.org/health`](https://shopsafe-api.duckdns.org/health)
+- **Web Live Sandbox (Primary Judging Link — Vercel):** [`https://shopsafe-copilot-web.vercel.app`](https://shopsafe-copilot-web.vercel.app) *(zero login required; desktop & mobile ready)*
+- **Live Backend API (Google Cloud `e2-standard-2`, 2 vCPU / 8GB RAM, Singapore — Docker Compose + Caddy HTTPS):** [`https://shopsafe-api.duckdns.org/health`](https://shopsafe-api.duckdns.org/health) · Interactive Swagger Docs: [`/docs`](https://shopsafe-api.duckdns.org/docs)
 - **Published ONNX Models (Public Hugging Face Hub):** [`dfuc1302/shopsafe-copilot-xlmr-onnx`](https://huggingface.co/dfuc1302/shopsafe-copilot-xlmr-onnx)
 - **System Design Specification:** [`docs/superpowers/specs/2026-11-28-shopsafe-copilot-design.md`](docs/superpowers/specs/2026-11-28-shopsafe-copilot-design.md)
 - **Dataset Deep Research Report:** [`docs/02-research/2026-11-28-vietnamese-datasets-research.md`](docs/02-research/2026-11-28-vietnamese-datasets-research.md)
+- **Documentation Index:** [`docs/README.md`](docs/README.md)
 
 ---
 
@@ -23,8 +24,11 @@
    - **`seeding_detector.onnx`** (`510.51 MiB` / `~535 MB`, Selective Embedding-Only `QUInt8`): Binary fake/seeding review detector — **91.67% Accuracy · 0.8931 Macro-F1** on **3,974 real UIT-ViSpamReviews**, **100.0% PyTorch parity**, **33.5 ms/review** on CPU.
    - **`scam_detector.onnx`** (`510.52 MiB` / `~535 MB`, Selective Embedding-Only `QUInt8`): 4-class Vietnamese scam & phishing detector (`clean`, `deposit_scam`, `off_platform_lure`, `impersonation`) — **98.31% Accuracy · 0.9869 Macro-F1 · 99.14% overall scam recall**, **100.0% PyTorch parity**, **28.9 ms/text** on CPU.
 2. **Tier 2 — Deterministic Security Engine + Open-Source LLM Agent:**
-   - Heuristic domain typosquatting detector (15 Vietnamese fintech/e-commerce brands + blocklist), DOM OTP/password/PIN/card form inspector, and price anomaly detector (`>60%` below market reference).
-   - Open-weights LLM (**`openai/gpt-oss-120b`**, Apache-2.0 via Groq Free Tier; fallback `openai/gpt-oss-20b` + deterministic Vietnamese template) synthesizes plain-Vietnamese explanations, unbiased pros/cons from authentic reviews only, and 1-click reply scripts — with automatic fallback (`llm_fallback: true`) guaranteeing **zero HTTP 500 errors**.
+   - Heuristic domain typosquatting detector covering **15 Vietnamese e-wallet, bank, and marketplace brands** (with an extensible local blocklist hook via `backend/scripts/update_blocklist.py`), DOM OTP/password/PIN/card form inspector, Vietnamese scam lexicon, and price anomaly detector (`>60%` below market reference).
+   - Open-weights LLM (**`openai/gpt-oss-120b`**, Apache-2.0 via Groq Free Tier; fallback `openai/gpt-oss-20b` + deterministic Vietnamese template) synthesizes plain-Vietnamese explanations, unbiased pros/cons from authentic reviews only, and 1-click reply scripts — with strict output validation and automatic fallback (`llm_fallback: true`) guaranteeing **zero HTTP 500 errors**.
+3. **Browser-Native Extraction (Chrome Extension MV3):**
+   - **Stratified Review Sampling (`30 newest + 15 low-star 1–2★ + 5 mid-star 3★ = 50 reviews`)** with automatic newest-first backfill and interleaved ordering so rare 1–2★ buyer complaints always reach both the seeding model and LLM summary even on 6,000+-review listings.
+   - **Seller-Response Stripping (VN & EN):** Strips shop replies (`Phản hồi của Người Bán`, `Seller's Response`, Lazada `.seller-reply`, etc.) before ML scoring without cutting genuine buyer reviews that mention shop responsiveness.
 
 ---
 
@@ -32,11 +36,11 @@
 
 ```text
 shopsafe-copilot/
-├── ml/          # [Member 1] Hybrid dataset builder, XLM-R fine-tuning, ONNX export & PyTorch-free inference
-├── backend/     # [Member 2] FastAPI service (ONNX Tier 1 + Security Engine + Open LLM Agent + Docker/Caddy deploy)
-├── web/         # [Member 3] Static Web Live Sandbox (4 scenarios + custom playground) & Side Panel UI (deploy Vercel)
-├── extension/   # [Member 3] Chrome Extension (Manifest V3 Side Panel + Shopee/Tiki/Lazada/General reader + Auto Soft Shield)
-└── docs/        # Architecture spec, dataset research, verified demo payloads, benchmark charts
+├── ml/          # Hybrid dataset builder, XLM-R fine-tuning, ONNX export & PyTorch-free inference (see ml/README.md)
+├── backend/     # FastAPI service: ONNX Tier 1 + Security Engine + Open LLM + Docker/Caddy deploy (see backend/README.md)
+├── web/         # Static Web Live Sandbox: 2 checker modes + 4 verified scenarios, deployed on Vercel (see web/README.md)
+├── extension/   # Chrome Extension MV3: Side Panel + stratified Shopee/Tiki/Lazada/generic reader + Soft Shield (see extension/README.md)
+└── docs/        # Architecture spec, dataset research, verified demo payloads, benchmark charts (see docs/README.md)
 ```
 
 ---
@@ -90,8 +94,8 @@ See [`backend/deploy/DEPLOY.md`](backend/deploy/DEPLOY.md) for Docker Compose + 
    - **Privacy & Usage:** `2,991` real Vietnamese SMS messages collected with donor consent and **100% PII-anonymized** (`[PHONE]`, `[BANK_ACC]`, `[MONEY]`). Mapped to `clean` and filtered financial `impersonation`.
 3. **Controlled Synthetic Augmentation (`ml/data/generate_dataset.py`)**
    - **Basis:** Original team-authored generator with **zero real PII** (all phones, bank accounts, and URLs are synthetic masked placeholders) filling open-data gaps for `deposit_scam`, `off_platform_lure`, and modern SPAM-1 seeding, strictly split by `split_by_template_group` to prevent leakage.
-4. **ChongLuaDao Phishing Blocklist (Security Engine Feed)**
-   - **Source & License:** `elliotwutingfeng/ChongLuaDao-Phishing-Blocklist` (**BSD-3-Clause License**).
+4. **Extensible Phishing Blocklist Hook (Optional Production Feed)**
+   - **Design:** `backend/app/services/security/data/phishing_domains.txt` is shipped empty by default in the MVP (detection relies on the 15-brand typosquatting detector, DOM OTP inspector, lexicon, and `scam_detector.onnx`), and can optionally ingest open community blocklists such as `elliotwutingfeng/ChongLuaDao-Phishing-Blocklist` (**BSD-3-Clause**) via `backend/scripts/update_blocklist.py`.
 
 ### B. Pre-Existing Open-Source Models & Libraries
 - **Base Weights:** `FacebookAI/xlm-roberta-base` (**MIT License**); hosted open-weights LLM inference (`openai/gpt-oss-120b` & `openai/gpt-oss-20b`, **Apache-2.0 License**, via Groq).
