@@ -67,3 +67,11 @@ def test_text_output():
     assert validate_text(json.dumps({"explanation": "", "counter_action_script": None}), ev) is None
     leaked = json.dumps({"explanation": "Nhắn Zalo 0987654321 để hỏi.", "counter_action_script": None}, ensure_ascii=False)
     assert validate_text(leaked, ev) is None
+
+
+def test_internal_field_names_fall_back_to_template():
+    ev = {**EV, "overall_status": "SAFE"}
+    assert validate_page(good(explanation="Trang này được đánh dấu SAFE với trust_score 97."), ev) is None
+    assert validate_page(good(cons=["reviews_genuine có 1 ý"]), EV) is None
+    assert validate_page(good(explanation="Trang an toàn, điểm tin cậy 97/100."), ev) is not None
+    assert validate_text(json.dumps({"explanation": "overall_status là HIGH_RISK_SCAM."}), {**EV, "overall_status": "HIGH_RISK_SCAM"}) is None

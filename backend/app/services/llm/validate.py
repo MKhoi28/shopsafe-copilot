@@ -10,6 +10,8 @@ _LONG_NUMBER = re.compile(r"\d[\d .\-]{7,}\d")
 _BAD_WHEN_SAFE = ("lua dao", "gia mao", "phishing")
 _BAD_WHEN_DANGEROUS = ("trang nay an toan", "shop an toan", "dang tin cay", "co the tin tuong", "khong co van de")
 DANGEROUS = {"HIGH_RISK_SCAM", "CRITICAL_PHISHING"}
+# Field names and enum codes the model sometimes copies from the evidence; users must never see them.
+_INTERNAL = re.compile(r"\b(?:SAFE|SUSPICIOUS_SEEDING|HIGH_RISK_SCAM|CRITICAL_PHISHING|overall_status|trust_score|risk_score|reviews_genuine|seeding_percentage)\b")
 
 
 def parse_json(text: str) -> dict | None:
@@ -97,6 +99,8 @@ def validate_text(text: str, evidence: dict) -> dict | None:
 
 
 def _any_leak(out: dict, evidence: dict) -> bool:
+    if any(isinstance(s, str) and _INTERNAL.search(s) for v in out.values() for s in (v if isinstance(v, list) else [v])):
+        return True
     blob = json.dumps(evidence, ensure_ascii=False).lower()
     digits = re.sub(r"\D", "", blob)
     strings = []

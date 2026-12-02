@@ -96,7 +96,7 @@ async function analyzeActiveTab() {
     render(r, Math.round(performance.now() - t));
     // Shows what the extension could read, so a plain "An toàn" is not mistaken for a full review check.
     $("result").append(el("p", { class: "muted" },
-      `Đã đọc: ${payload.page_text.length} ký tự · ${payload.reviews.length} đánh giá · ${payload.html_snippet ? "có" : "không có"} biểu mẫu nhập liệu`));
+      `Đã đọc: ${payload.page_text.length} ký tự · ${payload.reviews.length} đánh giá có bình luận (chỉ chấm sao thì không có chữ để đọc) · ${payload.html_snippet ? "có" : "không có"} biểu mẫu nhập liệu`));
     if (r.security_evaluation.soft_shield_active) chrome.tabs.sendMessage(tab.id, { type: "SHIELD", result: r }).catch(() => {});
   } catch (e) {
     $("result").replaceChildren(el("p", { class: "error" }, e.message.startsWith("Failed to fetch")
