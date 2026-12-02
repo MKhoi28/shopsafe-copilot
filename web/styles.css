@@ -138,7 +138,8 @@ code { font: .86em ui-monospace, SFMono-Regular, Consolas, monospace; background
 
 /* ---------- report ---------- */
 .report-section { padding: 48px 0 8px; }
-.report { display: grid; gap: 16px; outline: none; }
+/* minmax(0,1fr) + min-width:0 stop a long URL/word in a result from widening the page on phones */
+.report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; outline: none; }
 .loading { display: flex; align-items: center; gap: 14px; padding: 26px 28px; font-weight: 500; color: var(--ink-2); }
 .spinner { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -168,6 +169,7 @@ code { font: .86em ui-monospace, SFMono-Regular, Consolas, monospace; background
 .chip { font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 999px; background: #fff; color: var(--tone, var(--text)); border: 1px solid color-mix(in srgb, var(--tone, #64748b) 25%, transparent); }
 
 .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.report-grid > *, .verdict > * { min-width: 0; overflow-wrap: anywhere; }
 .panel { padding: 22px 24px; }
 .panel.wide { grid-column: 1 / -1; }
 .panel h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 16px; color: var(--ink); }
