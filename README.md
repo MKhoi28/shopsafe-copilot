@@ -104,3 +104,4 @@ See [`backend/deploy/DEPLOY.md`](backend/deploy/DEPLOY.md) for Docker Compose + 
 
 ### C. AI Coding & Productivity Tools Used
 - Antigravity AI coding assistant (used for architecture brainstorming, TDD scaffolding, test verification, and documentation review; all code, model training, ONNX quantization tuning, deployment, and evaluation results were verified and owned by the team).
+- Claude (Anthropic) AI assistant (used for the backend service, Security Engine rules, LLM explanation layer, tests, Docker/Caddy deployment kit, security hardening, the minimal web/extension demo code and the slide deck layout; all output was run, tested and reviewed by the team).
