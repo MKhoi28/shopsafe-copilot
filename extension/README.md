@@ -21,9 +21,8 @@ After changing any file, click **Reload** on the extension card and refresh the 
 
 ## Unit Tests
 ```bash
-node --check extension/content.js
-node --check extension/sidepanel.js
-node --test extension/test/stratified-sampling.test.js
+node --check extension/content.js extension/sidepanel.js extension/api.js extension/background.js
+node --test extension/test/*.test.js
 ```
 
 ## Test the Soft Shield locally

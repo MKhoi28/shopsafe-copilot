@@ -1,16 +1,19 @@
 // Runs on every http(s) page: extracts page data on request, auto-checks pages that ask for passwords/OTP/cards,
 // and shows the Soft Shield overlay when the backend says so.
 const SKIP_TYPES = new Set(["hidden", "submit", "button", "checkbox", "radio", "image", "reset", "file"]);
-const SENSITIVE = /\botp\b|one.?time|\bpin\b|\bcvv\b|\bcvc\b|cc-number|cc-csc|card.?num|so the\b|mat ?khau|ma xac (thuc|nhan)/;
+const SENSITIVE = /\botp\d*\b|one.?time|\bpin\d*\b|\bcvv2?\b|\bcvc\b|cc.?number|cc.?csc|card.?num|so the\b|mat ?khau|ma xac (thuc|nhan)|\bcccd\b|\bcmnd\b|can cuoc|chung minh nhan dan/;
 
 function norm(s) {
-  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 }
 
 function isSensitive(input) {
-  if (SKIP_TYPES.has((input.type || "").toLowerCase())) return false;
+  if (!input || SKIP_TYPES.has((input.type || "").toLowerCase())) return false;
   if ((input.type || "").toLowerCase() === "password") return true;
-  const hay = norm([input.name, input.id, input.placeholder, input.autocomplete, input.ariaLabel].join(" "));
+  const labelText = input.labels ? [...input.labels].map((l) => l?.textContent || "").join(" ") : "";
+  const aria = input.ariaLabel || input.getAttribute?.("aria-label") || "";
+  const hay = norm([input.name, input.id, input.placeholder, input.autocomplete, aria, labelText].join(" "))
+    .replace(/[_\-.\[\]/]+/g, " ");
   return SENSITIVE.test(hay);
 }
 
@@ -23,20 +26,27 @@ const NON_REVIEW_HOSTS = [
   /^shopsafe-copilot-web\.vercel\.app$/i,
 ];
 function isNonReviewHost(hostname) {
-  const h = String(hostname || "").trim().toLowerCase();
+  const h = String(hostname || "").trim().toLowerCase().replace(/\.+$/, "");
   return NON_REVIEW_HOSTS.some((re) => re.test(h));
 }
 
 function extract() {
   const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
-  const forms = document.forms.length
-    ? [...document.forms].map((f) => f.outerHTML)
-    : [...document.querySelectorAll("input")].map((i) => i.outerHTML); // SPA pages often have inputs outside <form>
+  const forms = [...(document.forms || [])];
+  // Always include orphan SPA inputs outside <form>, even when an unrelated <form> (e.g. search bar) exists.
+  const orphans = [...document.querySelectorAll("input")].filter((i) => !i.form);
+  const sensitiveFirst = (el) => {
+    if (el.tagName === "INPUT") return isSensitive(el) ? 0 : 1;
+    return [...(el.querySelectorAll?.("input") || [])].some(isSensitive) ? 0 : 1;
+  };
+  const snippets = [...forms, ...orphans]
+    .sort((a, b) => sensitiveFirst(a) - sensitiveFirst(b))
+    .map((n) => n.outerHTML || "");
   return {
-    url: location.href,
+    url: String(location.href || "").slice(0, 2048),
     title: clean(document.title).slice(0, 500),
     page_text: clean(document.body?.innerText).slice(0, 4000),
-    html_snippet: forms.join("\n").slice(0, 20000),
+    html_snippet: snippets.join("\n").slice(0, 20000),
     reviews: isNonReviewHost(location.hostname) ? [] : stratifiedSampleReviews(grJsonLdReviews(), 50), // fast and exact; full readers run in extractFull()
   };
 }
@@ -51,7 +61,8 @@ function reviewKey(r) {
 }
 
 function normalizeRating(v) {
-  const n = Number(v);
+  if (v === null || v === undefined || v === "" || typeof v === "boolean") return null;
+  const n = typeof v === "string" ? Number(v.trim().replace(",", ".")) : Number(v);
   return Number.isFinite(n) && n >= 1 && n <= 5 ? Math.round(n) : null;
 }
 
@@ -69,12 +80,12 @@ function interleaveStrata(newest, low, mid) {
 }
 
 function stratifiedSampleReviews(reviews, max = 50, opts = {}) {
-  const limit = Math.max(0, Number(max) || 0);
+  const limit = Math.floor(Math.max(0, Number(max) || 0));
   if (!limit) return [];
   const scale = limit / 50;
-  const lowQuota = opts.lowStarQuota ?? Math.round(STRATA_DEFAULTS.lowStarQuota * scale);
-  const midQuota = opts.midStarQuota ?? Math.round(STRATA_DEFAULTS.midStarQuota * scale);
-  const newestQuota = opts.newestQuota ?? Math.max(0, limit - lowQuota - midQuota);
+  const lowQuota = Math.min(limit, Math.max(0, Math.floor(opts.lowStarQuota ?? Math.round(STRATA_DEFAULTS.lowStarQuota * scale))));
+  const midQuota = Math.min(limit - lowQuota, Math.max(0, Math.floor(opts.midStarQuota ?? Math.round(STRATA_DEFAULTS.midStarQuota * scale))));
+  const newestQuota = Math.min(limit - lowQuota - midQuota, Math.max(0, Math.floor(opts.newestQuota ?? (limit - lowQuota - midQuota))));
 
   const seen = new Set();
   const unique = [];
@@ -119,24 +130,27 @@ function stratifiedSampleReviews(reviews, max = 50, opts = {}) {
 }
 
 // ---------- Seller-reply stripping (Shopee/Lazada/Tiki/generic, VN & EN) ----------
-// Unambiguous headers cut anywhere (line or inline); shorter labels ("Shop phản hồi:") only cut when standalone or followed by ":"/"-".
+// Require explicit header termination (":" / "-" / end-of-line) so genuine buyer prose like
+// "Phản hồi của shop rất nhanh" or "Great seller response" is never truncated.
 const SELLER_REPLY_STRICT = /(?:phản hồi (?:của|từ) (?:người bán|shop|cửa hàng|gian hàng|nhà bán hàng|nhà cung cấp|thương hiệu|quản trị viên|tiki|lazada|shopee)|seller(?:'s|’s)?\s*(?:response|reply)|response from (?:the )?(?:seller|shop|store|merchant)|trả lời (?:của|từ) (?:người bán|shop|cửa hàng|nhà bán hàng|quản trị viên))/i;
-const SELLER_REPLY_LINE = new RegExp(
-  `^(?:${SELLER_REPLY_STRICT.source}|(?:shop|cửa hàng|người bán|nhà bán hàng|quản trị viên|qtv|store|merchant)\\s*(?:phản hồi|trả lời|response|reply)\\s*(?:[:\\-–—]|$))`,
-  "i"
-);
-const SELLER_REPLY_INLINE = new RegExp(`(?:^|[\\s.\\n])(?:${SELLER_REPLY_STRICT.source})\\s*(?:[:\\-–—]|\\s|$)`, "i");
+const SELLER_REPLY_SHORT = /(?:shop|cửa hàng|người bán|nhà bán hàng|quản trị viên|qtv|store|merchant)\s*(?:phản hồi|trả lời|response|reply)/i;
+const SELLER_REPLY_LINE = new RegExp(`^(?:${SELLER_REPLY_STRICT.source}|${SELLER_REPLY_SHORT.source})\\s*(?:[:\\-–—]|$)`, "i");
+const SELLER_REPLY_INLINE = new RegExp(`(?<=^|[\\s.!?)\\n])(?:${SELLER_REPLY_STRICT.source}|${SELLER_REPLY_SHORT.source})\\s*[:\\-–—]`, "i");
+// Case-sensitive fallback for DOM block concatenation with no space (e.g. "Hàng đẹp lắmPhản hồi từ nhà bán hàng: Cảm ơn").
+const SELLER_REPLY_GLUED = /(?<=[a-zà-ỹ0-9])(?:Phản [Hh]ồi (?:của|từ) (?:[Nn]gười [Bb]án|[Ss]hop|[Cc]ửa [Hh]àng|[Gg]ian [Hh]àng|[Nn]hà [Bb]án [Hh]àng|[Qq]uản [Tt]rị [Vv]iên)|Seller(?:'s|’s)?\s*(?:Response|Reply)|Response from (?:the )?(?:Seller|Shop|Store|Merchant)|(?:Shop|Người [Bb]án|Nhà [Bb]án [Hh]àng|Cửa [Hh]àng)\s*(?:[Pp]hản [Hh]ồi|[Tt]rả [Ll]ời))\s*[:\-–—]/;
 
 function stripSellerReply(text) {
   const s = String(text || "");
-  const m = s.match(SELLER_REPLY_INLINE);
+  const trimmed = s.trim();
+  if (!trimmed || SELLER_REPLY_LINE.test(trimmed)) return "";
+  const m = s.match(SELLER_REPLY_INLINE) || s.match(SELLER_REPLY_GLUED);
   return (m ? s.slice(0, m.index) : s).replace(/\s+/g, " ").trim();
 }
 
 // ---------- Shopee: stratified review reader (verified on shopee.vn product pages, 01/12/2026) ----------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const REVIEW_DATE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/;
-const REVIEW_NOISE = /^(\d+|\d+:\d{2}|báo cáo|hữu ích\??|report|helpful\??)$/i; // like counts, video lengths, menu text
+const REVIEW_NOISE = /^(\d+|\d+:\d{2}|báo cáo|hữu ích(\s*\(\d+\))?\??|report|helpful(\s*\(\d+\))?\??)$/i; // like counts, video lengths, menu text
 
 // One review card's visible lines -> { author, comment }. The seller's reply (VN/EN) is dropped.
 function parseShopeeCard(lines) {
@@ -151,16 +165,21 @@ function parseShopeeCard(lines) {
     if (cleaned !== l.replace(/\s+/g, " ").trim()) break; // inline seller response started on this line
   }
   const comment = out.join(". ").trim();
-  return comment ? { author: lines[0], comment } : null;
+  return comment ? { author: d > 0 ? lines[0] : "anonymous", comment } : null;
 }
 
 function readShopeePage() {
   const list = document.querySelector(".shopee-product-comment-list");
   if (!list) return [];
   return [...list.children].map((card) => {
-    const r = parseShopeeCard(card.innerText.split("\n").map((s) => s.trim()).filter(Boolean));
+    const r = parseShopeeCard((card.innerText || "").split("\n").map((s) => s.trim()).filter(Boolean));
     return r && { ...r, rating: card.querySelectorAll(".icon-rating-solid").length || null };
   }).filter(Boolean);
+}
+
+function isButtonDisabled(btn) {
+  if (!btn) return true;
+  return Boolean(btn.disabled || String(btn.className || "").includes("disabled") || btn.getAttribute?.("aria-disabled") === "true");
 }
 
 async function waitForShopeeListChange(before, maxTicks = 12, intervalMs = 200) {
@@ -172,15 +191,24 @@ async function waitForShopeeListChange(before, maxTicks = 12, intervalMs = 200) 
   return false;
 }
 
-async function collectShopeeFilterBucket(filterRegex, limit, maxPages, seen) {
-  if (limit <= 0) return [];
+const SHOPEE_FILTER_ALL_RE = /^(tất cả|all)(?:\s|\(|$)/i;
+
+function findShopeePill(filterRegex) {
   const pills = [...document.querySelectorAll(".product-rating-overview__filter")];
   const btn = pills.find((f) => filterRegex.test((f.textContent || "").trim()));
-  if (!btn || /\(\s*0\s*\)/.test(btn.textContent || "")) return [];
-  if (!btn.className.includes("--active")) {
+  if (!btn || /\(\s*0\s*\)/.test(btn.textContent || "")) return null;
+  return btn;
+}
+
+async function collectShopeeFilterBucket(filterRegex, limit, maxPages, seen) {
+  if (limit <= 0) return [];
+  const btn = findShopeePill(filterRegex);
+  if (!btn) return [];
+  if (!String(btn.className || "").includes("--active")) {
     const before = document.querySelector(".shopee-product-comment-list")?.innerText || "";
     btn.click();
-    await waitForShopeeListChange(before, 12, 200);
+    const changed = await waitForShopeeListChange(before, 12, 200);
+    if (!changed && !String(btn.className || "").includes("--active")) return [];
   }
   const out = [];
   for (let p = 0; p < maxPages && out.length < limit; p++) {
@@ -190,7 +218,7 @@ async function collectShopeeFilterBucket(filterRegex, limit, maxPages, seen) {
       if (out.length >= limit) break;
     }
     const next = document.querySelector(".product-ratings__page-controller .shopee-icon-button--right");
-    if (!next || next.disabled || next.className.includes("disabled") || out.length >= limit) break;
+    if (isButtonDisabled(next) || out.length >= limit) break;
     const before = document.querySelector(".shopee-product-comment-list")?.innerText || "";
     next.click();
     const changed = await waitForShopeeListChange(before, 15, 200);
@@ -211,13 +239,16 @@ async function collectShopeeReviews(max = 50, maxPages = 12) {
 
   // Pull low-star (1★ & 2★) and mid-star (3★) first with small page caps so rare complaints are never missed,
   // then finish on "Có Bình luận" (or default list) to fill the remaining slots up to `max`.
-  const star1 = await collectShopeeFilterBucket(/^1\s*(sao|stars?)\b/i, Math.ceil(lowQuota / 2), 3, seen);
+  // If 2★ pill is absent or "(0)", let 1★ use the full lowQuota instead of losing half the low-star budget.
+  const hasStar2 = Boolean(findShopeePill(/^2\s*(sao|stars?)\b/i));
+  const star1Cap = hasStar2 ? Math.ceil(lowQuota / 2) : lowQuota;
+  const star1 = await collectShopeeFilterBucket(/^1\s*(sao|stars?)\b/i, star1Cap, hasStar2 ? 3 : 4, seen);
   const star2 = await collectShopeeFilterBucket(/^2\s*(sao|stars?)\b/i, Math.max(0, lowQuota - star1.length), 3, seen);
   const star3 = await collectShopeeFilterBucket(/^3\s*(sao|stars?)\b/i, midQuota, 2, seen);
   const remaining = Math.max(0, max - (star1.length + star2.length + star3.length));
   let main = await collectShopeeFilterBucket(/bình luận|with comments/i, remaining, maxPages, seen);
   if (!main.length && remaining > 0) {
-    main = await collectShopeeFilterBucket(/^(tất cả|all)\b/i, remaining, maxPages, seen);
+    main = await collectShopeeFilterBucket(SHOPEE_FILTER_ALL_RE, remaining, maxPages, seen);
   }
   const combined = [...main, ...star1, ...star2, ...star3];
   if (!combined.length) {
@@ -229,7 +260,7 @@ async function collectShopeeReviews(max = 50, maxPages = 12) {
         if (combined.length >= max) break;
       }
       const next = document.querySelector(".product-ratings__page-controller .shopee-icon-button--right");
-      if (!next || next.disabled || combined.length >= max) break;
+      if (isButtonDisabled(next) || combined.length >= max) break;
       const before = document.querySelector(".shopee-product-comment-list")?.innerText || "";
       next.click();
       if (!(await waitForShopeeListChange(before, 15, 200))) break;
@@ -243,12 +274,24 @@ async function collectShopeeReviews(max = 50, maxPages = 12) {
 // 2) Otherwise: the best group of >=3 same-structure sibling blocks that carry review hints (date, stars, rating).
 const GR_DATE = /\b\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}\b|\b\d+\s*(giây|phút|giờ|ngày|tuần|tháng|năm)\s*trước\b|\b\d+\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s*ago\b/i;
 const GR_REPLY = SELLER_REPLY_LINE;
-const GR_NOISE = /^(\d+|\(\d+\)|\d+:\d{2}|helpful\s*\(\d+\)|hữu ích(\s*\(\d+\))?\??|báo cáo|report|trả lời|reply|thích|like|xem thêm|see more|đã mua hàng|verified purchase|đã mua tại .{1,40}|đã dùng khoảng .{1,30}|đánh giá này đã được .*)$/i;
+const GR_NOISE = /^(\d+|\(\d+\)|\d+:\d{2}|helpful(\s*\(\d+\))?\??|hữu ích(\s*\(\d+\))?\??|báo cáo|report|trả lời|reply|thích|like|xem thêm|see more|đã mua hàng|verified purchase|đã mua tại .{1,40}|đã dùng khoảng .{1,30}|đánh giá này đã được .*)$/i;
 // Common Vietnamese/English review-card markers (Thế Giới Di Động, Điện Máy Xanh, many shops) when there is no date or star markup.
 const GR_HINT = /đã mua (tại|hàng)|đã dùng khoảng|hữu ích|helpful|verified purchase/i;
 // Product tiles carry prices; review cards almost never do. Groups of priced tiles are product grids, not reviews.
 const GR_PRICE = /\d[\d.,]*\s?(₫|đ|vnđ|vnd)(?![a-zà-ỹ])/i;
 const GR_VARIANT = /^phân loại( hàng| sản phẩm)?\s*:/i; // product variant line, not an opinion
+
+function extractJsonLdAuthor(a) {
+  if (Array.isArray(a)) return extractJsonLdAuthor(a[0]);
+  const raw = typeof a === "string" ? a : (a && typeof a === "object" && typeof a.name === "string" ? a.name : "");
+  return raw.trim().slice(0, 80) || "anonymous";
+}
+
+function extractJsonLdText(v) {
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.filter((x) => typeof x === "string").join(" ");
+  return "";
+}
 
 function grJsonLdReviews() {
   const out = [];
@@ -256,12 +299,12 @@ function grJsonLdReviews() {
     if (!o || typeof o !== "object") return;
     if (Array.isArray(o)) return o.forEach(visit);
     const type = [].concat(o["@type"] || []).join(" ");
-    if (/\bReview\b/.test(type) && (o.reviewBody || o.description)) {
-      const a = o.author;
+    const bodyText = extractJsonLdText(o.reviewBody) || extractJsonLdText(o.description);
+    if (/\bReview\b/.test(type) && bodyText) {
       out.push({
-        author: String((a && (a.name || a)) || "anonymous").slice(0, 80),
-        rating: Number(o.reviewRating?.ratingValue) || null,
-        comment: stripSellerReply(o.reviewBody || o.description),
+        author: extractJsonLdAuthor(o.author),
+        rating: normalizeRating(o.reviewRating?.ratingValue),
+        comment: stripSellerReply(bodyText),
       });
     }
     Object.values(o).forEach(visit);
@@ -272,44 +315,61 @@ function grJsonLdReviews() {
   for (const n of document.querySelectorAll('[itemprop="review"]')) {
     const body = n.querySelector('[itemprop="reviewBody"], [itemprop="description"]');
     if (!body) continue;
+    const rawAuthor = (n.querySelector('[itemprop="author"]')?.textContent || "").trim();
     out.push({
-      author: (n.querySelector('[itemprop="author"]')?.textContent || "anonymous").trim().slice(0, 80),
-      rating: Number(n.querySelector('[itemprop="ratingValue"]')?.getAttribute("content") || n.querySelector('[itemprop="ratingValue"]')?.textContent) || null,
+      author: rawAuthor.slice(0, 80) || "anonymous",
+      rating: normalizeRating(n.querySelector('[itemprop="ratingValue"]')?.getAttribute("content") || n.querySelector('[itemprop="ratingValue"]')?.textContent),
       comment: stripSellerReply(body.textContent),
     });
   }
   return out.filter((r) => r.comment.length >= 3);
 }
 
-// Star count from common patterns: aria-label "4 sao"/"4 out of 5", or filled star icons.
+// Star count from common patterns: aria-label/title "4 sao"/"4 out of 5", filled star icons, or ★ glyphs.
 function grRating(card) {
-  const label = [...card.querySelectorAll("[aria-label], [title]")].map((n) => n.getAttribute("aria-label") || n.getAttribute("title")).join(" ");
-  const m = label.match(/(\d(?:[.,]\d)?)\s*(?:\/\s*5|sao|stars?|out of 5|trên 5)/i);
-  if (m) return Math.round(Number(m[1].replace(",", ".")));
-  const filled = card.querySelectorAll('[class*="star"][class*="full" i], [class*="star"][class*="active" i], [class*="star"][class*="fill" i], [class*="rating-solid"], [class*="star-on" i]').length;
-  return filled >= 1 && filled <= 5 ? filled : null;
+  const label = [...card.querySelectorAll("[aria-label], [title]")]
+    .flatMap((n) => [n.getAttribute("aria-label"), n.getAttribute("title")])
+    .filter(Boolean)
+    .join(" ");
+  const m = label.match(/(?<![\d.,])([1-5](?:[.,]\d)?)\s*(?:\/\s*5|sao|stars?|out of 5|trên 5)/i);
+  if (m) {
+    const val = normalizeRating(m[1]);
+    if (val) return val;
+  }
+  const filled = card.querySelectorAll('[class*="star" i][class*="full" i], [class*="star" i][class*="active" i], [class*="star" i][class*="fill" i], [class*="rating-solid" i], [class*="star-on" i]').length;
+  if (filled >= 1 && filled <= 5) return filled;
+  const glyphs = ((card.innerText || card.textContent || "").match(/★/g) || []).length;
+  return glyphs >= 1 && glyphs <= 5 ? glyphs : null;
+}
+
+function isPureDateLine(l) {
+  if (!GR_DATE.test(l) || l.length > 60) return false;
+  const leftover = l.replace(new RegExp(GR_DATE.source, "gi"), "").replace(/[\s|•·\-–—,:()]+/g, "");
+  return leftover.length <= 4;
 }
 
 // One card's visible lines -> review, or null. Pure so it can be tested without a browser.
 function grParseLines(lines) {
-  const kept = [];
-  let author = null;
-  lines.forEach((l, i) => {
-    if (l.length === 1 && i < 2) return; // avatar initial before the name
-    if (author === null && i < 2 && l.length <= 40 && !GR_DATE.test(l)) { author = l; return; }
-    kept.push(l);
-  });
-  const text = [];
-  for (const l of kept) {
+  const usable = [];
+  for (const raw of lines || []) {
+    const l = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!l) continue;
     if (GR_REPLY.test(l)) break;
-    if (GR_NOISE.test(l) || GR_VARIANT.test(l) || (GR_DATE.test(l) && l.length <= 60)) continue;
-    if (l.length === 1) continue; // avatar initials
+    if (l.length === 1 || GR_NOISE.test(l) || GR_VARIANT.test(l) || isPureDateLine(l)) continue;
     const cleaned = stripSellerReply(l);
-    if (cleaned) text.push(cleaned);
-    if (cleaned !== l.replace(/\s+/g, " ").trim()) break;
+    if (cleaned) usable.push(cleaned);
+    if (cleaned !== l) break;
   }
-  const comment = text.join(". ").trim();
-  return comment.length >= 5 ? { author: author || "anonymous", comment } : null;
+  if (!usable.length) return null;
+  let author = "anonymous";
+  let body = usable;
+  // Only treat the first line as author when there is at least one other content line AND it looks like a name.
+  if (usable.length >= 2 && usable[0].length <= 40 && !GR_DATE.test(usable[0]) && !/[.!?]/.test(usable[0])) {
+    author = usable[0];
+    body = usable.slice(1);
+  }
+  const comment = body.join(". ").trim();
+  return comment.length >= 5 ? { author, comment } : null;
 }
 
 function grLines(el) {
@@ -355,7 +415,8 @@ function grDomReviews(max = 50) {
 async function collectGenericReviews(max = 50) {
   // Lazy-loaded review sections appear only after scrolling; scroll down once, then come back.
   const startY = window.scrollY;
-  for (let i = 0; i < 25 && window.innerHeight + window.scrollY < document.body.scrollHeight - 50; i++) { window.scrollBy(0, 800); await sleep(250); }
+  const scrollHeight = () => document.body?.scrollHeight || document.documentElement?.scrollHeight || 0;
+  for (let i = 0; i < 25 && window.innerHeight + window.scrollY < scrollHeight() - 50; i++) { window.scrollBy(0, 800); await sleep(250); }
   await sleep(800);
   window.scrollTo(0, startY);
   const candidates = [...grJsonLdReviews(), ...grDomReviews(Math.max(max * 4, 200))];
@@ -366,40 +427,70 @@ async function collectGenericReviews(max = 50) {
 async function fetchTikiBucket(id, query, limit, maxPages) {
   const out = [];
   for (let page = 1; page <= maxPages && out.length < limit; page++) {
-    const res = await fetch(`/api/v2/reviews?product_id=${id}&page=${page}&limit=20&include=comments&${query}`,
-      { credentials: "include" });
-    if (!res.ok) break;
-    const j = await res.json();
-    for (const x of j.data || []) {
-      const comment = String(x.content || "").replace(/\s+/g, " ").trim();
-      if (comment) out.push({ author: x.created_by?.name || "anonymous", rating: x.rating || null, comment });
-      if (out.length >= limit) break;
+    try {
+      const opts = { credentials: "include" };
+      if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+        opts.signal = AbortSignal.timeout(8000);
+      }
+      const res = await fetch(`/api/v2/reviews?product_id=${id}&page=${page}&limit=20&include=comments&${query}`, opts);
+      if (!res.ok) break;
+      const j = await res.json();
+      const items = j?.data || [];
+      if (!items.length) break;
+      for (const x of items) {
+        const comment = stripSellerReply(x?.content || "");
+        if (comment) out.push({ author: x?.created_by?.name || "anonymous", rating: normalizeRating(x?.rating), comment });
+        if (out.length >= limit) break;
+      }
+      if (page >= (j?.paging?.last_page || 0)) break;
+    } catch {
+      break; // preserve already-collected pages on transient page-2+ error
     }
-    if (page >= (j.paging?.last_page || 0)) break;
+  }
+  return out;
+}
+
+function interleaveTwo(a, b) {
+  const out = [];
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    if (i < a.length) out.push(a[i]);
+    if (i < b.length) out.push(b[i]);
   }
   return out;
 }
 
 async function collectTikiReviews(max = 50, maxPages = 10) {
-  const id = location.pathname.match(/-p(\d+)\.html/)?.[1];
+  const id = location.pathname.match(/-p(\d+)\.html/i)?.[1];
   if (!id) return [];
   const scale = max / 50;
   const lowQuota = Math.round(STRATA_DEFAULTS.lowStarQuota * scale);
   const midQuota = Math.round(STRATA_DEFAULTS.midStarQuota * scale);
-  const halfLow = Math.ceil(lowQuota / 2);
 
-  // Fetch newest reviews plus targeted 1★, 2★, 3★ buckets in parallel; any failed star filter degrades silently.
+  // Fetch newest reviews plus full-budget 1★, 2★, 3★ buckets in parallel (limit=20 per request),
+  // so 1★-heavy products with zero 2★ reviews still fill the entire low-star quota.
   const [main, star1, star2, star3] = await Promise.all([
-    fetchTikiBucket(id, "sort=id|desc", max, Math.min(maxPages, 6)).catch(() => []),
-    fetchTikiBucket(id, "sort=id|desc&stars=1", halfLow, 2).catch(() => []),
-    fetchTikiBucket(id, "sort=id|desc&stars=2", halfLow, 2).catch(() => []),
-    fetchTikiBucket(id, "sort=id|desc&stars=3", midQuota, 2).catch(() => []),
+    fetchTikiBucket(id, "sort=id|desc", max, Math.min(maxPages, 6)),
+    fetchTikiBucket(id, "sort=id|desc&stars=1", lowQuota, 2),
+    fetchTikiBucket(id, "sort=id|desc&stars=2", lowQuota, 2),
+    fetchTikiBucket(id, "sort=id|desc&stars=3", midQuota, 2),
   ]);
-  return stratifiedSampleReviews([...main, ...star1, ...star2, ...star3], max);
+  return stratifiedSampleReviews([...main, ...interleaveTwo(star1, star2), ...star3], max);
 }
 
 // ---------- Lazada: read each review page and click "next" (verified 01/12/2026) ----------
 // shortcut: Lazada's filled and empty stars are identical in the DOM, so rating is sent as null; read it from a network API if needed.
+function extractLazadaReviewText(box) {
+  if (!box) return "";
+  const clone = box.cloneNode(true);
+  clone.querySelectorAll?.('[class*="seller" i], [class*="reply" i], [class*="response" i]').forEach((n) => n.remove());
+  // Preserve separation between adjacent block elements so textContent doesn't glue review text to a reply header.
+  clone.querySelectorAll?.("div, p, br, li, span").forEach((n) => {
+    if (n.textContent && !/\s$/.test(n.textContent)) n.append?.(" ");
+  });
+  return stripSellerReply(clone.innerText || clone.textContent || "");
+}
+
 async function collectLazadaReviews(max = 50, maxPages = 12) {
   const mod = () => document.querySelector("#module_product_review");
   for (let i = 0; i < 40 && !mod()?.querySelector(".item"); i++) { window.scrollBy(0, 700); await sleep(350); }
@@ -408,32 +499,32 @@ async function collectLazadaReviews(max = 50, maxPages = 12) {
   const reviews = [];
   for (let p = 0; p < maxPages && reviews.length < max; p++) {
     for (const it of mod()?.querySelectorAll(".item") || []) {
-      const box = it.querySelector(".item-content-main-content-reviews");
-      let rawComment = "";
-      if (box) {
-        const clone = box.cloneNode(true);
-        clone.querySelectorAll('[class*="seller" i], [class*="reply" i], [class*="response" i]').forEach((n) => n.remove());
-        rawComment = clone.textContent || "";
-      }
-      const comment = stripSellerReply(rawComment);
+      const comment = extractLazadaReviewText(it.querySelector(".item-content-main-content-reviews"));
       const author = (it.querySelector(".reviewer")?.innerText || "").trim() || "anonymous";
-      const key = author + "|" + comment;
-      if (comment && !seen.has(key)) { seen.add(key); reviews.push({ author, rating: null, comment }); }
+      const rec = { author, rating: null, comment };
+      const key = reviewKey(rec);
+      if (comment && !seen.has(key)) { seen.add(key); reviews.push(rec); }
       if (reviews.length >= max) break;
     }
     const next = mod()?.querySelector(".iweb-pagination-next:not(.iweb-pagination-disabled) button");
-    if (!next || reviews.length >= max) break;
-    const before = mod().querySelector(".item")?.parentElement?.innerText;
+    if (isButtonDisabled(next) || reviews.length >= max) break;
+    const before = mod()?.querySelector(".item")?.parentElement?.innerText || "";
     next.click();
-    for (let t = 0; t < 20; t++) { await sleep(250); if (mod().querySelector(".item")?.parentElement?.innerText !== before) break; }
+    let changed = false;
+    for (let t = 0; t < 20; t++) {
+      await sleep(250);
+      const cur = mod()?.querySelector(".item")?.parentElement?.innerText || "";
+      if (cur && cur !== before) { changed = true; break; }
+    }
+    if (!changed) break;
   }
   return stratifiedSampleReviews(reviews, max);
 }
 
 const REVIEW_READERS = [
-  [/(^|\.)shopee\.vn$/, collectShopeeReviews],
-  [/(^|\.)tiki\.vn$/, collectTikiReviews],
-  [/(^|\.)lazada\.vn$/, collectLazadaReviews],
+  [/(^|\.)shopee\.vn$/i, collectShopeeReviews],
+  [/(^|\.)tiki\.vn$/i, collectTikiReviews],
+  [/(^|\.)lazada\.vn$/i, collectLazadaReviews],
 ];
 
 // Full extraction for the side panel: Shopee, Tiki and Lazada walk every review page (max 50);
@@ -452,7 +543,7 @@ function showShield(result) {
   if (document.getElementById("shopsafe-shield-host")) return;
   const host = document.createElement("div");
   host.id = "shopsafe-shield-host";
-  host.style.cssText = "position:fixed;inset:0;z-index:2147483647;";
+  host.style.cssText = "all:initial!important;display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:auto!important;";
   const root = host.attachShadow({ mode: "closed" }); // page CSS can't restyle or hide the shield
   const style = document.createElement("style");
   style.textContent = `
@@ -495,13 +586,17 @@ function showShield(result) {
   leave.focus();
 }
 
-let autoChecked = false;
+let autoCheckedUrl = null;
+let autoChecking = false;
 function autoCheck() {
-  if (autoChecked || ![...document.querySelectorAll("input")].some(isSensitive)) return;
-  autoChecked = true;
+  const url = String(location.href || "");
+  if (autoChecking || autoCheckedUrl === url || ![...document.querySelectorAll("input")].some(isSensitive)) return;
+  autoChecking = true;
   chrome.runtime.sendMessage({ type: "ANALYZE", payload: extract() }, (res) => {
-    if (chrome.runtime.lastError) return;
-    if (res?.ok && res.data?.security_evaluation?.soft_shield_active) showShield(res.data);
+    autoChecking = false;
+    if (chrome.runtime.lastError || !res?.ok) return; // allow retry on next focus if SW woke up or network failed
+    autoCheckedUrl = url;
+    if (res.data?.security_evaluation?.soft_shield_active) showShield(res.data);
   });
 }
 
@@ -512,6 +607,16 @@ if (typeof chrome !== "undefined" && chrome.runtime?.id) {
   });
   autoCheck();
   setTimeout(autoCheck, 2000); // forms rendered late by JavaScript
-  document.addEventListener("focusin", (e) => { if (e.target instanceof HTMLInputElement) autoCheck(); }, true);
+  document.addEventListener("focusin", (e) => { if (typeof HTMLInputElement !== "undefined" && e.target instanceof HTMLInputElement) autoCheck(); }, true);
 }
-if (typeof module !== "undefined") module.exports = { isSensitive, norm, parseShopeeCard, REVIEW_READERS, grParseLines, GR_PRICE, stratifiedSampleReviews, STRATA_DEFAULTS, stripSellerReply, isNonReviewHost };
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    isSensitive, norm, parseShopeeCard, REVIEW_READERS, grParseLines, GR_PRICE,
+    stratifiedSampleReviews, STRATA_DEFAULTS, stripSellerReply, isNonReviewHost,
+    normalizeRating, SHOPEE_FILTER_ALL_RE, isButtonDisabled, extractJsonLdAuthor,
+    extractJsonLdText, grJsonLdReviews, grRating, collectTikiReviews, fetchTikiBucket,
+    collectLazadaReviews, extractLazadaReviewText, collectShopeeReviews, extract,
+    extractFull, showShield, autoCheck,
+  };
+}
