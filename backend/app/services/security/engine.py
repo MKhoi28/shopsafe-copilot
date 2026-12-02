@@ -3,6 +3,7 @@ Fusion (Step 5) combines this with the ML outputs into overall_status / trust_sc
 from dataclasses import dataclass, field
 
 from app.services.security.blocklist import Blocklist
+from app.services.security.brands import OFFICIAL_FINANCIAL_BRANDS
 from app.services.security.form_rules import FormResult, analyze_forms
 from app.services.security.price_rules import analyze_price
 from app.services.security.text_rules import TextResult, analyze_text, load_lexicon
@@ -59,6 +60,8 @@ class SecurityEngine:
         u: UrlResult = analyze_url(url, self.blocklist)
         visible = analyze_forms(html_snippet, None, official=True, brand_context=False).visible_text   # text only
         text = analyze_text(f"{page_text} {visible}", self.lexicon, official_brand=u.official_brand)
+        if u.official_brand in OFFICIAL_FINANCIAL_BRANDS:   # the bank/wallet's own site: its wording is not a scam
+            text = TextResult()
         form: FormResult = analyze_forms(
             html_snippet,
             u.parsed.registrable if u.parsed else None,

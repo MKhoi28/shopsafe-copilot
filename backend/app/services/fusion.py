@@ -56,7 +56,8 @@ def reconcile_scam(
 ) -> ScamView:
     """ML decides when it sees a scam. If ML says clean but the text rules find a clear deposit / off-platform /
     impersonation pattern worth >= 40 points, the rules raise the alarm. If ML is unavailable, rules decide.
-    On verified official VN bank/e-wallet domains, suppress text-only impersonation false positives."""
+    On a verified official VN bank/e-wallet domain the page IS the brand: its own copy ("chuyển tiền", "nhận ưu đãi")
+    is not a scam, so any text-based scam category is dropped. Marketplaces keep it (they host third-party sellers)."""
     rule_cat = _rule_category(groups)
     if ml is None:
         view = ScamView(rule_cat or "clean", rule_points if rule_cat else 0, None, "rules" if rule_cat else "none")
@@ -67,7 +68,7 @@ def reconcile_scam(
     else:
         view = ScamView("clean", int(ml["risk_score"]), ml.get("probabilities"), "ml")
 
-    if official_brand in OFFICIAL_FINANCIAL_BRANDS and view.category == "impersonation":
+    if official_brand in OFFICIAL_FINANCIAL_BRANDS and view.category != "clean":
         return ScamView("clean", 0, view.probabilities, "official_domain")
     return view
 

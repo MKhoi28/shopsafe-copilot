@@ -91,3 +91,11 @@ def test_official_financial_domain_suppresses_impersonation_false_positive():
     # Marketplaces (shopee.vn) and unverified/lookalike domains MUST still flag impersonation/scam
     assert reconcile_scam(ml_imp, {}, 0, official_brand="shopee").category == "impersonation"
     assert reconcile_scam(ml_imp, {}, 0, official_brand=None).category == "impersonation"
+
+
+def test_official_financial_domain_suppresses_every_text_scam_category():
+    for cat in ("deposit_scam", "off_platform_lure"):
+        ml = {"scam_category": cat, "risk_score": 99, "probabilities": {cat: 0.99}}
+        v = reconcile_scam(ml, {}, 0, official_brand="techcombank")
+        assert v.category == "clean" and fuse_page(sec(), v, None, CFG).trust_score == 97
+        assert reconcile_scam(ml, {}, 0, official_brand="shopee").category == cat        # marketplace keeps it

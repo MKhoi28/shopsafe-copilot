@@ -66,3 +66,13 @@ def test_garbage_input_never_raises():
     for url in ["", "   ", "http://[bad", "not a url at all", "javascript:alert(1)"]:
         r = ENGINE.evaluate_page(url=url, page_text="x", html_snippet="<<>>")
         assert r.signals is not None
+
+
+def test_official_bank_page_wording_is_not_a_scam_but_lookalike_still_is():
+    text = "Chuyển tiền nhanh 24/7, nhận ngay ưu đãi. Đặt cọc giữ chỗ, chuyển khoản trước, số lượng có hạn chỉ hôm nay."
+    form = "<form><input name='password' type='password'><input name='otp'></form>"
+    for url in ("https://techcombank.com/khach-hang-ca-nhan", "https://momo.vn/chuyen-tien"):
+        r = ENGINE.evaluate_page(url=url, page_text=text, html_snippet=form)
+        assert r.official_brand and r.reason_codes == [] and r.scam_patterns == [] and not r.soft_shield, url
+    fake = ENGINE.evaluate_page(url="https://techcombank-uudai.xyz/login", page_text=text, html_snippet=form)
+    assert fake.is_typosquatting and fake.soft_shield
