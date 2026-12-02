@@ -101,6 +101,7 @@ Unit tests (Security Engine, fusion, LLM chain and validation, schemas, CORS, er
 | `SEEDING_PAGE_PERCENT_THRESHOLD` | `40` | % flagged reviews at which a page is "seeded" |
 | `SCAM_HIGH_SCORE` / `SCAM_MEDIUM_SCORE` | `70` / `40` | Scam risk levels |
 | `PRICE_ANOMALY_DISCOUNT` | `0.60` | Discount above which a price is anomalous |
+| `RATE_LIMIT_PER_MINUTE` | `60` | Analysis requests per client IP per minute (`0` = off); extra requests get `429 RATE_LIMITED` |
 
 All settings and their defaults are in `app/core/config.py`.
 
@@ -127,7 +128,9 @@ It checks health, all 4 scenarios, `/api/analyze-text`, CORS for Vercel and exte
 - **Untrusted text:** review, page and chat text reaches the LLM only inside a `<data>` block, and only reviews the seeding model
   judged authentic are sent.
 - **Input limits:** 50 reviews, 4,000-character text, 20,000-character HTML (clipped, not rejected); request bodies over 1 MB → `413`.
-- **CORS:** only `https://*.vercel.app`, valid `chrome-extension://` IDs and `localhost`; no cookies.
+- **CORS:** only the team's `https://shopsafe-*.vercel.app` sites, valid `chrome-extension://` IDs and `localhost`; no cookies.
+- **Rate limit:** 60 analysis requests per IP per minute (`429` with `Retry-After`); `/health` is never limited.
+- **Headers:** Caddy adds HSTS, `nosniff`, `Referrer-Policy` and `X-Frame-Options`; the web site sends a strict Content-Security-Policy (`web/vercel.json`).
 - **Secrets:** `.env` files are git-ignored; only `.env.example` is committed.
 
 ---

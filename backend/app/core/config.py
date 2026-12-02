@@ -19,11 +19,12 @@ class Settings(BaseSettings):
 
     # --- request limits (design spec section 6) ---
     max_body_bytes: int = 1_000_000
+    rate_limit_per_minute: int = 60            # per client IP on /api/*; 0 = off. Generous: judges may share one venue IP
 
     # --- CORS (agreed with Person 1 + 3) ---
     cors_allow_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     cors_allow_origin_regex: str = (
-        r"^https://.*\.vercel\.app$|^chrome-extension://[a-p]{32}$|^http://localhost(:\d+)?$"
+        r"^https://shopsafe-[a-z0-9-]+\.vercel\.app$|^chrome-extension://[a-p]{32}$|^http://localhost(:\d+)?$"
     )
 
     # --- ML models (Person 1) ---

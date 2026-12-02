@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import routes_analyze, routes_health
 from app.core.config import get_settings
 from app.core.errors import error_response, register_error_handlers
+from app.core.rate_limit import RateLimiter
 from app.services.llm.factory import build_explainer
 from app.services.ml.loader import MLEngine
 from app.services.prewarm import prewarm
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     s = get_settings()
     logging.basicConfig(level=s.log_level)
     app = FastAPI(title=s.app_name, version=s.app_version, lifespan=lifespan)
+    limiter = RateLimiter(s.rate_limit_per_minute) if s.rate_limit_per_minute > 0 else None
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
@@ -51,6 +53,13 @@ def create_app() -> FastAPI:
         length = request.headers.get("content-length")
         if length and length.isdigit() and int(length) > s.max_body_bytes:
             return error_response(request, 413, "PAYLOAD_TOO_LARGE", "Request body too large")
+        # client.host is the real visitor: uvicorn runs with --proxy-headers behind Caddy (see Dockerfile)
+        if limiter and request.url.path.startswith("/api/") and request.method == "POST":
+            wait = limiter.check(request.client.host if request.client else "unknown")
+            if wait is not None:
+                response = error_response(request, 429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu, vui lòng thử lại sau ít phút.")
+                response.headers["Retry-After"] = str(int(wait))
+                return response
         try:
             response = await call_next(request)
         except Exception:                      # answer here so the 500 still passes through CORS (browsers need its headers)
