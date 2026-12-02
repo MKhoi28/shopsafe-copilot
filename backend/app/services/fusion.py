@@ -5,6 +5,8 @@ risk (0-100) = strongest component + 5 per additional component >= 50 (max +10).
 trust_score = 100 - risk (capped at 97 for SAFE: we never claim certainty)."""
 from dataclasses import dataclass, field
 
+from app.services.security.brands import OFFICIAL_FINANCIAL_BRANDS
+
 # Order of the public reason codes in responses (most important first).
 CODE_PRIORITY = [
     "TYPOSQUATTING_DOMAIN", "SENSITIVE_OTP_PIN_FORM", "BRAND_IMPERSONATION_TEXT", "DEPOSIT_REQUIRED",
@@ -45,17 +47,29 @@ def _rule_category(groups: dict) -> str | None:
     return None
 
 
-def reconcile_scam(ml: dict | None, groups: dict, rule_points: int) -> ScamView:
+def reconcile_scam(
+    ml: dict | None,
+    groups: dict,
+    rule_points: int,
+    *,
+    official_brand: str | None = None,
+) -> ScamView:
     """ML decides when it sees a scam. If ML says clean but the text rules find a clear deposit / off-platform /
-    impersonation pattern worth >= 40 points, the rules raise the alarm. If ML is unavailable, rules decide."""
+    impersonation pattern worth >= 40 points, the rules raise the alarm. If ML is unavailable, rules decide.
+    On verified official VN bank/e-wallet domains, suppress text-only impersonation false positives."""
     rule_cat = _rule_category(groups)
     if ml is None:
-        return ScamView(rule_cat or "clean", rule_points if rule_cat else 0, None, "rules" if rule_cat else "none")
-    if ml["scam_category"] != "clean":
-        return ScamView(ml["scam_category"], int(ml["risk_score"]), ml.get("probabilities"), "ml")
-    if rule_cat and rule_points >= 40:
-        return ScamView(rule_cat, int(rule_points), ml.get("probabilities"), "rules")
-    return ScamView("clean", int(ml["risk_score"]), ml.get("probabilities"), "ml")
+        view = ScamView(rule_cat or "clean", rule_points if rule_cat else 0, None, "rules" if rule_cat else "none")
+    elif ml["scam_category"] != "clean":
+        view = ScamView(ml["scam_category"], int(ml["risk_score"]), ml.get("probabilities"), "ml")
+    elif rule_cat and rule_points >= 40:
+        view = ScamView(rule_cat, int(rule_points), ml.get("probabilities"), "rules")
+    else:
+        view = ScamView("clean", int(ml["risk_score"]), ml.get("probabilities"), "ml")
+
+    if official_brand in OFFICIAL_FINANCIAL_BRANDS and view.category == "impersonation":
+        return ScamView("clean", 0, view.probabilities, "official_domain")
+    return view
 
 
 def fuse_page(sec, scam: ScamView, reviews: dict | None, cfg) -> Verdict:

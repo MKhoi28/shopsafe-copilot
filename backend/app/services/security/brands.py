@@ -21,6 +21,13 @@ OFFICIAL_BRAND_DOMAINS: dict[str, set[str]] = {
     "acb": {"acb.com.vn"},
 }
 
+# First-party financial portals (e-wallets & banks) that do not host third-party listings
+# and cannot impersonate a Vietnamese bank/wallet on their own verified official domain.
+OFFICIAL_FINANCIAL_BRANDS: frozenset[str] = frozenset({
+    "momo", "vnpay", "zalopay", "viettelmoney",
+    "vietcombank", "techcombank", "mbbank", "bidv", "vietinbank", "acb",
+})
+
 # Extra words that identify a brand (the dictionary key is always a keyword too).
 EXTRA_KEYWORDS: dict[str, list[str]] = {
     "vietcombank": ["vcb"],

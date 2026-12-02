@@ -75,3 +75,19 @@ def test_fuse_text_levels():
 def test_ordered_codes():
     assert ordered_codes(["FOMO_URGENCY"], ["TYPOSQUATTING_DOMAIN", "DEPOSIT_REQUIRED"]) == [
         "TYPOSQUATTING_DOMAIN", "DEPOSIT_REQUIRED", "FOMO_URGENCY"]
+
+
+def test_official_financial_domain_suppresses_impersonation_false_positive():
+    ml_imp = {"scam_category": "impersonation", "risk_score": 55, "probabilities": {"impersonation": 0.55}}
+    # Official bank/e-wallet domains (techcombank.com, momo.vn) cannot impersonate themselves
+    tcb = reconcile_scam(ml_imp, {}, 0, official_brand="techcombank")
+    assert tcb.category == "clean" and tcb.risk_score == 0
+    assert fuse_page(sec(), tcb, None, CFG).status == "SAFE"
+    assert fuse_page(sec(), tcb, None, CFG).trust_score == 97
+
+    momo = reconcile_scam(ml_imp, {}, 0, official_brand="momo")
+    assert momo.category == "clean" and momo.risk_score == 0
+
+    # Marketplaces (shopee.vn) and unverified/lookalike domains MUST still flag impersonation/scam
+    assert reconcile_scam(ml_imp, {}, 0, official_brand="shopee").category == "impersonation"
+    assert reconcile_scam(ml_imp, {}, 0, official_brand=None).category == "impersonation"

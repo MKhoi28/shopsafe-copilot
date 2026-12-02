@@ -61,7 +61,7 @@ class AnalysisService:
         )
         ml_scam = _as_dict(ml_scam)
 
-        scam = reconcile_scam(ml_scam, sec.text_groups, sec.text_points)
+        scam = reconcile_scam(ml_scam, sec.text_groups, sec.text_points, official_brand=sec.official_brand)
         verdict = fuse_page(sec, scam, ml_reviews, cfg)
         patterns = ordered_codes(sec.scam_patterns, [CATEGORY_TO_CODE[scam.category]] if scam.category in CATEGORY_TO_CODE else [])
         exp = build_page_explanation(verdict, sec, ml_reviews, patterns)
