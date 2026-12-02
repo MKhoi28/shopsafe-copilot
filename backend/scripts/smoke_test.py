@@ -72,8 +72,12 @@ def main() -> None:
     # 4. error format
     r = client.post(f"{base}/api/analyze-page", json={"title": "no url"})
     check(r.status_code == 422 and r.json().get("error", {}).get("code") == "INVALID_INPUT", "bad input -> 422 INVALID_INPUT")
-    r = client.post(f"{base}/api/analyze-page", content="x" * 1_100_000, headers={"Content-Type": "application/json"})
-    check(r.status_code == 413, "oversized body -> 413")
+    try:   # behind Caddy the backend may refuse before reading the body and drop the connection: also a refusal
+        r = client.post(f"{base}/api/analyze-page", content="x" * 1_100_000, headers={"Content-Type": "application/json"})
+        ok, how = r.status_code == 413, str(r.status_code)
+    except httpx.RemoteProtocolError:
+        ok, how = True, "connection closed"
+    check(ok, f"oversized body refused ({how})")
 
     failed = [m for ok, m in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
