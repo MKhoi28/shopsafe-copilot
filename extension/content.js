@@ -14,6 +14,19 @@ function isSensitive(input) {
   return SENSITIVE.test(hay);
 }
 
+// Official VN e-wallet, bank, and ShopSafe demo hosts are financial/info portals, not product-review pages;
+// skipping generic DOM review scraping prevents marketing testimonials/mockups from being flagged as seeding.
+const NON_REVIEW_HOSTS = [
+  /(^|\.)(momo|vnpay|vnpayqr|zalopay|viettelmoney|vietinbank)\.vn$/i,
+  /(^|\.)(vietcombank|mbbank|bidv|acb)\.com\.vn$/i,
+  /(^|\.)techcombank\.com$/i,
+  /^shopsafe-copilot-web\.vercel\.app$/i,
+];
+function isNonReviewHost(hostname) {
+  const h = String(hostname || "").trim().toLowerCase();
+  return NON_REVIEW_HOSTS.some((re) => re.test(h));
+}
+
 function extract() {
   const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
   const forms = document.forms.length
@@ -24,7 +37,7 @@ function extract() {
     title: clean(document.title).slice(0, 500),
     page_text: clean(document.body?.innerText).slice(0, 4000),
     html_snippet: forms.join("\n").slice(0, 20000),
-    reviews: stratifiedSampleReviews(grJsonLdReviews(), 50), // fast and exact; the full readers run in extractFull()
+    reviews: isNonReviewHost(location.hostname) ? [] : stratifiedSampleReviews(grJsonLdReviews(), 50), // fast and exact; full readers run in extractFull()
   };
 }
 
@@ -427,6 +440,7 @@ const REVIEW_READERS = [
 // every other site, or a marketplace whose layout changed, uses the general reader.
 async function extractFull() {
   const data = extract();
+  if (isNonReviewHost(location.hostname)) return data;
   const reader = REVIEW_READERS.find(([host]) => host.test(location.hostname))?.[1];
   let reviews = reader ? await reader().catch(() => []) : [];
   if (!reviews.length) reviews = await collectGenericReviews().catch(() => []);
@@ -500,4 +514,4 @@ if (typeof chrome !== "undefined" && chrome.runtime?.id) {
   setTimeout(autoCheck, 2000); // forms rendered late by JavaScript
   document.addEventListener("focusin", (e) => { if (e.target instanceof HTMLInputElement) autoCheck(); }, true);
 }
-if (typeof module !== "undefined") module.exports = { isSensitive, norm, parseShopeeCard, REVIEW_READERS, grParseLines, GR_PRICE, stratifiedSampleReviews, STRATA_DEFAULTS, stripSellerReply };
+if (typeof module !== "undefined") module.exports = { isSensitive, norm, parseShopeeCard, REVIEW_READERS, grParseLines, GR_PRICE, stratifiedSampleReviews, STRATA_DEFAULTS, stripSellerReply, isNonReviewHost };

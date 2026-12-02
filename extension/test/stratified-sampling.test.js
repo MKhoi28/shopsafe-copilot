@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { stratifiedSampleReviews, STRATA_DEFAULTS, parseShopeeCard, grParseLines, stripSellerReply } = require("../content.js");
+const { stratifiedSampleReviews, STRATA_DEFAULTS, parseShopeeCard, grParseLines, stripSellerReply, isNonReviewHost } = require("../content.js");
 
 function makeReviews(counts) {
   const out = [];
@@ -128,4 +128,13 @@ test("seller responses (VN, EN, colon, inline) are stripped without hurting buye
     stripSellerReply("Mình nhắn tin nhưng người bán trả lời rất chậm và thô lỗ"),
     "Mình nhắn tin nhưng người bán trả lời rất chậm và thô lỗ"
   );
+});
+
+test("isNonReviewHost skips official VN wallets/banks and ShopSafe demo while keeping shops and phishing lookalikes", () => {
+  for (const h of ["momo.vn", "www.momo.vn", "vnpay.vn", "vietcombank.com.vn", "techcombank.com", "shopsafe-copilot-web.vercel.app"]) {
+    assert.equal(isNonReviewHost(h), true, `${h} should skip review scraping`);
+  }
+  for (const h of ["shopee.vn", "tiki.vn", "www.thegioididong.com", "momo-khuyenmai-tet.xyz", "fake-momo.vn"]) {
+    assert.equal(isNonReviewHost(h), false, `${h} should NOT skip review scraping`);
+  }
 });
